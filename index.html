@@ -726,7 +726,7 @@ function main(T, game, rules){
  const padMat=new T.MeshBasicMaterial({color:0xb6fcff,transparent:true,opacity:.142,depthWrite:false,fog:false});
  const matrix=new T.Matrix4();
  const svgNS='http://www.w3.org/2000/svg',axisRoot=$('axis-labels'),leaders=document.createElementNS(svgNS,'svg');
- const toolbar=document.querySelector('.toolbar'), placementPanel=$('placement'), labelEdge=4.44;
+ const toolbar=document.querySelector('.toolbar'), placementPanel=$('placement'), tabs=$('tabs'), labelEdge=4.44;
  axisRoot.append(leaders);
  function markerMaterial(kind,color){
   return new T.ShaderMaterial({
@@ -1152,9 +1152,10 @@ function main(T, game, rules){
    complete?.();
   }
  }
- function screen(position,node,dy=0){
+ function screen(position,node,dy=0,minY=-Infinity,maxY=Infinity){
   position.project(camera);
-  node.style.transform=`translate(${(position.x+1)*innerWidth/2-9}px,${(1-position.y)*innerHeight/2-9+dy}px)`;
+  const y=(1-position.y)*innerHeight/2-9+dy;
+  node.style.transform=`translate(${(position.x+1)*innerWidth/2-9}px,${clamp(y,minY,maxY)}px)`;
  }
  function updateCamera(){
    const {yaw,pitch,zoom}=orbit,cp=Math.cos(pitch),phone=compact.matches;
@@ -1173,6 +1174,8 @@ function main(T, game, rules){
    const idealDistance=near*zoom;distance=Math.min(26,idealDistance);
    let lens=baseTan*idealDistance/distance;
    camera=phone&&(phase==='battle'||phase==='placement')?tacticalCamera:perspective;
+   const titleMinY=phone&&phase==='battle'&&view===0&&!freeOrbit&&aspect<1
+    ?tabs.getBoundingClientRect().bottom+8:-Infinity;
    if(camera===tacticalCamera){
     // Parallel projection keeps the near and far touch cells the same size.
     const width=innerWidth*8/Math.max(1,innerWidth-8);
@@ -1186,6 +1189,10 @@ function main(T, game, rules){
      const scale=innerWidth/span, offset=(look.y-.31)*up.y;
      centerY=clamp(centerY,minY+(half-offset)*scale,maxY-(half+offset)*scale);
     }
+    if(titleMinY!==-Infinity){
+     const scale=innerWidth/span, half=4*(Math.abs(up.x)+Math.abs(up.z));
+     centerY=Math.max(centerY,titleMinY+22+(half-(look.y-.29)*up.y)*scale);
+    }
     const h=span/aspect,dy=(centerY/innerHeight-.5)*h;
     camera.left=-span/2;camera.right=span/2;camera.top=h/2+dy;camera.bottom=-h/2+dy;
     lens=h/(2*distance);
@@ -1197,7 +1204,15 @@ function main(T, game, rules){
    const edgeX=(forward.x<0?-1:1)*(insetRows?3.68:labelEdge),edgeZ=forward.z<0?-labelEdge:labelEdge;
    for(const {group,axes,nameTag} of tables){
     nameTag.hidden=!group.visible||phase==='intro';
-    if(!nameTag.hidden) screen(axis.set(group.position.x-1.05,.31,-edgeZ),nameTag,-22);
+    if(!nameTag.hidden){
+     let maxY=Infinity;
+     if(titleMinY!==-Infinity){
+      // The corner with the greatest projected height defines the top of the board.
+      axis.set(group.position.x+Math.sign(up.x)*4,.29,Math.sign(up.z)*4).project(camera);
+      maxY=Math.max(titleMinY,(1-axis.y)*innerHeight/2-22);
+     }
+     screen(axis.set(group.position.x-1.05,.31,-edgeZ),nameTag,-22,titleMinY,maxY);
+    }
     for(const [i,label] of axes.entries()){
      label.span.hidden=label.line.hidden=!group.visible;
      if(!group.visible){label.line.style.display='none';continue;}
