@@ -5,7 +5,15 @@
  html{overscroll-behavior:none}canvas{touch-action:none;cursor:grab;user-select:none}canvas.dragging{cursor:grabbing}.axis-labels{position:fixed;inset:0;pointer-events:none;font-size:clamp(10px,1.2vw,15px);font-weight:800}.axis-labels span{position:absolute;left:0;top:0;line-height:1;padding:3px 5px;border-radius:5px;background:#102f43e8;color:#fff8dd}.camera-hint{display:block;margin-top:4px}.touch-hint{display:none}@media(pointer:coarse){.mouse-hint{display:none}.touch-hint{display:inline}}
   .axis-labels span{width:18px;height:18px;display:grid;place-items:center;padding:0;font-size:11px}.axis-labels svg{position:absolute;width:100%;height:100%;inset:0;stroke:#c9eef9;stroke-width:1;opacity:.64}
   @media(max-width:420px){.controls{gap:4px}.controls button{font-size:12px;padding:0 6px}}
- [hidden]{display:none!important}
+ [hidden],body:not([data-phase=battle]) #battle-actions{display:none!important}
+ #error{pointer-events:none}
+ @media(min-width:761px){#intro{left:auto;right:clamp(8px,2vw,24px);max-width:300px}}
+ @media(max-width:760px){
+  body[data-phase=battle] #coord:not([open]){top:126px;bottom:auto;left:auto;right:8px;padding-block:0}
+  body[data-phase=battle] #coord:not([open]) summary{font-size:12px}
+  body[data-phase=battle] #coord[open]{bottom:124px}
+  body[data-phase=battle] #minimap{bottom:125px}
+ }
  :root{--panel:#101d2df5;--line:#a99165;--gold:#ffd082;--footer:max(12px,env(safe-area-inset-bottom))}
  header{padding:clamp(8px,2vw,24px);gap:8px}footer{padding:12px clamp(8px,2vw,24px) var(--footer);z-index:3}
  .toolbar,.row,.masthead{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.toolbar{justify-content:flex-end}.controls{gap:3px;padding:5px}
@@ -40,12 +48,12 @@
  <dialog class="panel" id="rules-dialog"><h2>Cách chơi</h2><p>Xếp 6 tàu lên bàn 8×8: ba tàu 2 ô, hai tàu 3 ô và một tàu 4 ô. Tàu có thể nằm cạnh nhau nhưng không được chồng ô.</p><p>Chọn ô địch rồi bấm Bắn, Enter hoặc chạm lại ô đó. Mỗi lượt một phát, kể cả bắn trúng. Ai đánh chìm cả hạm đội đối thủ trước thì thắng.</p><p>Kéo để xoay góc, cuộn hoặc chụm hai ngón để thu/phóng. Dùng phím mũi tên để ngắm, V đổi góc và M tắt tiếng.</p><label for="quality">Chất lượng cảnh</label> <select id="quality"><option value="auto">Tự động</option><option value="high">Cao</option><option value="low">Thấp</option></select><form method="dialog"><button>Đóng</button></form></dialog>
  <section class="panel placement" id="placement" hidden><h2>Xếp tàu</h2><p>Kéo tàu vào bàn, hoặc chọn tàu rồi chạm ô đầu. Nhấp đúp vào tàu hoặc nhấn R để xoay.</p><div class="fleet" id="fleet"></div><div class="row"><button id="rotate" aria-label="Xoay tàu">↻ Xoay</button><button id="random">Ngẫu nhiên</button><button id="clear">Xoá hết</button><button id="start" class="fire" disabled>Bắt đầu</button></div></section>
  <button id="minimap" class="minimap panel" aria-label="Phóng to bàn của tôi" hidden><small>Bàn của tôi</small><span id="map" class="map" aria-hidden="true"></span></button>
- <details id="coord" class="coord panel" hidden><summary>Bàn theo tọa độ</summary><div class="cells" id="cells"></div></details>
+ <details id="coord" class="coord panel" hidden><summary aria-label="Bàn theo tọa độ"><span class="full">Bàn theo tọa độ</span><span class="short">Tọa độ</span></summary><div class="cells" id="cells"></div></details>
  <div id="log" class="log panel" aria-label="Nhật ký trận" hidden></div>
  <footer><div class="report" id="report" hidden><div id="status" role="status" tabindex="-1"></div><small id="stats"></small><small class="camera-hint" id="camera-hint"><span class="mouse-hint">Kéo để xoay · Cuộn để thu/phóng</span><span class="touch-hint">Kéo để xoay · Chụm để thu/phóng</span></small></div>
  <div id="battle-actions" class="battle-actions" hidden><div id="nudge" class="nudge" aria-label="Nhích ô ngắm"><button id="ArrowLeft" aria-label="Trái">←</button><button id="ArrowUp" aria-label="Lên">↑</button><button id="ArrowDown" aria-label="Xuống">↓</button><button id="ArrowRight" aria-label="Phải">→</button></div><button id="fire" class="fire">BẮN</button></div><button id="back-result" hidden>Về kết quả</button></footer>
  <section id="result" class="panel result" hidden><span class="win-flag" aria-hidden="true">🏴‍☠️</span><h2 id="result-title"></h2><p id="result-stats"></p><div class="row"><button id="replay" class="fire">Chơi lại</button><button id="home">Màn hình đầu</button><button id="review">Xem bàn địch</button></div></section>
- <div id="badge" aria-hidden="true" hidden></div><p id="error" class="panel" hidden>Không mở được cảnh 3D. Bạn vẫn có thể chơi bằng bàn theo tọa độ.</p>
+ <p id="error" class="panel" hidden>Không mở được cảnh 3D. Bạn vẫn có thể chơi bằng bàn theo tọa độ.</p>
 <!-- bundle:start -->
 <script>
 const Battleship = (() => {
@@ -262,15 +270,21 @@ function createPirateGame($, R) {
   const tray = FLEET.map((len, id) => {
     const node = button(`${id+1} · ${len} ô`, $('fleet'));
     node.dataset.ship = id;
-    node.onclick = () => choose(id);
+    let draggedClick = false;
+    node.onclick = e => { if (!draggedClick || e.detail === 0) choose(id); };
     node.addEventListener('pointerdown', e => {
       if (e.button !== 0 || dragging) return;
+      draggedClick = false;
       e.currentTarget.setPointerCapture(e.pointerId);
       dragStart(e, id, 0);
     });
     node.addEventListener('pointermove', dragMove);
-    node.addEventListener('pointerup', dragEnd);
+    node.addEventListener('pointerup', e => {
+      draggedClick = dragging?.pointer === e.pointerId && dragging.moved;
+      dragEnd(e);
+    });
     node.addEventListener('pointercancel', dragCancel);
+    node.addEventListener('lostpointercapture', dragCancel);
     return node;
   });
   const coordinates = [], minimap = [];
@@ -292,16 +306,18 @@ function createPirateGame($, R) {
     const placement = phase === 'placement', intro = phase === 'intro', active = phase === 'battle', result = phase === 'result';
     const free = intro || active || reviewing;
     const showSide = intro || placement ? 'own' : side;
+    const finishing = active && match.winner !== null;
     const aim = active && !busy && side === 'enemy';
     document.body.dataset.phase = phase;
     document.body.dataset.board = showSide;
     $('intro').hidden = !intro;
     $('placement').hidden = !placement;
     $('battle-actions').hidden = !active;
+    $('fire').hidden = !active;
     $('result').hidden = !result || reviewing;
     $('back-result').hidden = !reviewing;
-    $('tabs').hidden = !(active || reviewing) || !compact.matches;
-    $('minimap').hidden = !active || view !== 1 || side !== 'enemy';
+    $('tabs').hidden = !(active || reviewing) || finishing || !compact.matches;
+    $('minimap').hidden = !active || finishing || view !== 1 || side !== 'enemy';
     $('log').hidden = !active || view !== 1 || compact.matches || !history.length;
     $('coord').hidden = intro || (result && !reviewing);
     $('report').hidden = intro || (result && !reviewing);
@@ -360,6 +376,7 @@ function createPirateGame($, R) {
     clearTimeout(turnTimer);
     clearTimeout(mapTimer);
     phase = next;
+    side = 'enemy';
     busy = false; selected = ghost = dragging = null;
     reviewing = reviewFleet = false;
     if (next !== 'result') history = [];
@@ -458,6 +475,10 @@ function createPirateGame($, R) {
   function setView(next) {
     if (phase === 'placement' || (phase === 'result' && !reviewing)) return;
     if (view !== next) audio.play('view');
+    if (!compact.matches && phase === 'battle' && match.winner === null) {
+      clearTimeout(mapTimer);
+      side = 'enemy';
+    }
     view = next;
     try { localStorage.setItem('pirate.view', String(view)); } catch { /* Optional preference. */ }
     scene?.preset(next); render();
@@ -482,7 +503,14 @@ function createPirateGame($, R) {
   }
   function fireEffect(target, event, next) {
     const quick = reduced.matches;
-    audio.play('cannon'); scene?.fire(target, event);
+    const finalShot = match.winner !== null;
+    if (finalShot) { clearTimeout(mapTimer); side = target; render(); }
+    let impacted = false, settled = false;
+    audio.play('cannon');
+    scene?.fire(target, event, finalShot ? () => {
+      settled = true;
+      if (impacted) next();
+    } : null);
     turnTimer = setTimeout(() => {
       publishBoards();
       const verdict = event.state === MISS ? 'Trượt' : event.state === HIT ? 'Trúng tàu' : 'CHÌM!';
@@ -491,7 +519,9 @@ function createPirateGame($, R) {
       history = [message, ...history].slice(0,4);
       $('log').replaceChildren(...history.map(text => Object.assign(document.createElement('div'), {textContent:text})));
       render();
-      turnTimer = setTimeout(next, quick ? 95 : 750);
+      impacted = true;
+      if (!finalShot || !scene) turnTimer = setTimeout(next, quick ? 95 : 750);
+      else if (settled) next();
     }, quick ? 75 : 610);
   }
   function shoot() {
@@ -554,7 +584,10 @@ function createPirateGame($, R) {
     if (directions[e.key]) { e.preventDefault(); nudge(...directions[e.key]); }
     if (['Enter',' '].includes(e.key) && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLElement && e.target.tagName === 'SUMMARY')) { e.preventDefault(); if (!e.repeat) shoot(); }
   });
-  compact.addEventListener('change', render);
+  compact.addEventListener('change', () => {
+    if (!compact.matches && phase === 'battle' && match.winner === null) selectBoard('enemy');
+    else render();
+  });
   publishBoards(); render();
   return {
     attach(renderer) {
@@ -571,6 +604,7 @@ function createPirateGame($, R) {
       canvas.addEventListener('pointermove', dragMove);
       canvas.addEventListener('pointerup', dragEnd);
       canvas.addEventListener('pointercancel', dragCancel);
+      canvas.addEventListener('lostpointercapture', dragCancel);
       canvas.addEventListener('dblclick', e => {
         if (phase !== 'placement') return;
         const hit = cellAt(e), ship = hit?.side === 'own' && fleet.find(ship => cells(ship).includes(hit.cell));
@@ -622,7 +656,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 'use strict';
 const $ = id => document.getElementById(id);
 function main(T, game, rules){
- const scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.1,240), renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ const scene=new T.Scene(), perspective=new T.PerspectiveCamera(40,1,.1,240), tacticalCamera=new T.OrthographicCamera(-4,4,8,-8,.1,240);
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ let camera=perspective;
  document.body.prepend(renderer.domElement); renderer.domElement.setAttribute('aria-label','Cảnh tàu hải tặc 3D');
  const v=(x,y,z)=>new T.Vector3(x,y,z), col=c=>new T.Color(c), TAU=Math.PI*2, smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
  let seed=91837; const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -858,8 +894,8 @@ function main(T, game, rules){
   freeOrbit=false;
   const p=presets[n];orbit.yaw=wrap(orbit.yaw);Object.assign(goal,p);goal.yaw=orbit.yaw+wrap(p.yaw-orbit.yaw);
   if(compact.matches){
-   goal.pitch=n===0?1.31:aiming?.95:.49;
-   goal.yaw=orbit.yaw+wrap((n===0?.035:aiming?.16:.39)-orbit.yaw);
+   goal.pitch=(n===0?72:aiming?52:28)*Math.PI/180;
+   goal.yaw=orbit.yaw+wrap((n===0||aiming?0:.27)-orbit.yaw);
   }
   if(block)aimUntil=performance.now()+(reduce()?0:630);
   cameraDirty=true;
@@ -917,16 +953,15 @@ function main(T, game, rules){
   }
   return null;
  }
- function badge(text){$('badge').textContent=text;$('badge').hidden=!text;}
  function reset(){
-  shot=null;firework=false;ball.visible=smoke.mesh.visible=blast.mesh.visible=ring.visible=false;badge('');
+  shot=null;firework=false;ball.visible=smoke.mesh.visible=blast.mesh.visible=ring.visible=false;
  }
- function fire(side,event){
+ function fire(side,event,complete){
   const offset=side==='own'?own.group.position.x:enemy.group.position.x;
   const hit=event.state!==rules.MISS;
   start.set(offset+(side==='own'?6:-6),.48,3);
   end.set(offset+event.cell%8-3.5,hit?.55:.18,Math.floor(event.cell/8)-3.5);
-  shot={hit,age:0,state:event.state};badge('');
+  shot={hit,age:0,complete};
   smoke.mesh.visible=blast.mesh.visible=ring.visible=false;
  }
  function destroyModel(table, id, model){
@@ -939,7 +974,14 @@ function main(T, game, rules){
  function drawMarkers(table){
   const {markers,display,name}=table;
   for(const mesh of markers)mesh.count=0;
-  for(const [cell,mark] of display.shots.entries())if(mark)setMarker(markers[mark-1],cell,.38);
+  for(const [cell,mark] of display.shots.entries())if(mark===rules.MISS||mark===rules.HIT)setMarker(markers[mark-1],cell,.38);
+  const outlines=markers[2];
+  for(const {id,x,y,vertical,sunk} of display.ships)if(sunk){
+   const len=rules.FLEET[id],half=(len-1)/2;
+   matrix.makeScale(vertical?1:len,1,vertical?len:1);
+   matrix.setPosition(x-3.5+(vertical?0:half),.39,y-3.5+(vertical?half:0));
+   outlines.setMatrixAt(outlines.count++,matrix);
+  }
   if(name==='enemy'&&selection!==null)setMarker(markers[3],selection,.40);
   if(name==='own'&&ghostState){
    const {x,y,id,vertical,valid}=ghostState;
@@ -1001,7 +1043,7 @@ function main(T, game, rules){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('error').hidden=false;$('coord').open=true;});
  canvas.addEventListener('webglcontextrestored',()=>{$('error').hidden=true;});
  function resize(){
-  camera.aspect=innerWidth/innerHeight;
+  perspective.aspect=innerWidth/innerHeight;
   const dpr=quality===2?1:quality===1?1.15:compact.matches?1.4:1.65;
   renderer.setPixelRatio(Math.min(devicePixelRatio,dpr));renderer.setSize(innerWidth,innerHeight,false);
   rainGeo.setDrawRange(0,(quality===2?0:compact.matches?220:480)*(quality===1?1:2));
@@ -1014,7 +1056,7 @@ function main(T, game, rules){
   shot.age+=dt;const age=shot.age,flight=reduce()?.075:.61,impact=age-flight,hit=shot.hit;
   ball.visible=impact<0;
   if(ball.visible){const q=Math.min(1,age/flight);ball.position.lerpVectors(start,end,q);ball.position.y+=Math.sin(q*Math.PI)*(reduce()?.1:2.25);return;}
-  if(!shot.impacted){shot.impacted=true;badge(shot.state===rules.SUNK?'CHÌM!':hit?'TRÚNG!':'TRƯỢT');ring.position.copy(end);ring.position.y=.33;}
+   if(!shot.impacted){shot.impacted=true;ring.position.copy(end);ring.position.y=.33;}
   const duration=hit?1.27:.73;
    blast.mesh.visible=impact<duration;ring.visible=impact<1.05;smoke.mesh.visible=hit&&impact<2.36;
    if(ring.visible){const w=.16+impact*(hit?1.82:1.3);ring.scale.set(w,1,w);ring.material.opacity=.85*(1-impact/1.05);}
@@ -1036,7 +1078,11 @@ function main(T, game, rules){
      smoke.data.setXYZ(i,.47+k*.95+r*.44,w,smooth(0,.26,k)*(1-smooth(1.03,2.36,impact)));
     }smoke.pos.needsUpdate=smoke.data.needsUpdate=true;
    }
-  if(impact>(hit?2.38:1.07)){shot=null;badge('');}
+  if(impact>(reduce()?.22:hit?2.38:1.07)){
+   const complete=shot.complete;
+   shot=null;smoke.mesh.visible=blast.mesh.visible=ring.visible=false;
+   complete?.();
+  }
  }
  function screen(position,node,dy=0){
   position.project(camera);
@@ -1048,15 +1094,24 @@ function main(T, game, rules){
    right.crossVectors(north,forward).normalize();up.crossVectors(forward,right);
    const visible=tables.filter(table=>table.group.visible), low=visible[0].group.position.x-4.32-look.x, high=visible.at(-1).group.position.x+4.32-look.x;
    let i=0;for(const x of [low,high])for(const z of [-4.30,4.30])for(const y of [.29,1.84])corners[i++].set(x,y-look.y,z);
-   const baseTan=Math.tan(Math.PI/9)*Math.max(1,.76/camera.aspect);
-   const marginX=(phone?.97:phase==='placement'?.82:.93)*camera.aspect,marginY=phone?.56:.81;
+   const aspect=perspective.aspect;
+   const baseTan=Math.tan(Math.PI/9)*Math.max(1,.76/aspect);
+   const marginX=(phone?.97:phase==='placement'?.82:.93)*aspect,marginY=phone?.56:.81;
    let near=8.3;
    for(const corner of corners)near=Math.max(near,corner.dot(forward)+Math.max(Math.abs(corner.dot(right))/marginX,Math.abs(corner.dot(up))/marginY)/baseTan);
    const idealDistance=near*zoom;distance=Math.min(26,idealDistance);
-   const lens=baseTan*idealDistance/distance;
-   const shift=phone?(phase==='placement'?innerHeight*.035:phase==='battle'?-innerHeight*.01:0):0;
-   camera.setViewOffset(innerWidth,innerHeight,0,shift,innerWidth,innerHeight);
-   camera.fov=2*Math.atan(lens)*180/Math.PI;camera.updateProjectionMatrix();
+   let lens=baseTan*idealDistance/distance;
+   camera=phone&&(phase==='battle'||phase==='placement')?tacticalCamera:perspective;
+   if(camera===tacticalCamera){
+    // Parallel projection keeps the near and far touch cells the same size.
+    const width=innerWidth*8/Math.max(1,innerWidth-24);
+    const span=Math.max(width,8*(Math.abs(right.x)+Math.abs(right.z))+.28,8.32*aspect)*zoom;
+    const centerY=phase==='placement'?.465:.49;
+    const h=span/aspect,dy=(centerY-.5)*h;
+    camera.left=-span/2;camera.right=span/2;camera.top=h/2+dy;camera.bottom=-h/2+dy;
+    lens=h/(2*distance);
+   }else camera.fov=2*Math.atan(lens)*180/Math.PI;
+   camera.updateProjectionMatrix();
    blast.uniforms.pixels.value=smoke.uniforms.pixels.value=canvas.height/(2*lens);
    camera.position.copy(look).addScaledVector(forward,distance);camera.lookAt(look);camera.updateMatrixWorld();
    const edgeX=forward.x<0?-4.44:4.44,edgeZ=forward.z<0?-4.44:4.44;
@@ -1132,7 +1187,7 @@ function main(T, game, rules){
     body.position.y=(.09+.12*storm)*Math.sin(ripple)*(1-depth)-depth*.24;
     body.rotation.z=Math.cos(ripple)*(.037+.055*storm)*(1-depth)-depth*.26;
     body.rotation.x=.035*Math.sin(ripple*.87)+depth*.10;
-    rig.scale.z=1+.08*Math.sin(ripple*1.8);wake.visible=depth<.25;
+    rig.scale.z=1+.08*Math.sin(ripple*1.8);rig.visible=depth<.65;wake.visible=depth<.25;
     wake.scale.setScalar(1+.035*Math.sin(ripple));
    }
    skullTag.hidden=!group.visible||sunkAt===null;
@@ -1144,7 +1199,13 @@ function main(T, game, rules){
    reportAt=now;
    const {calls,triangles}=renderer.info.render,fps=elapsed?Math.round(frames/elapsed):0;
    if(qualityMode==='auto'&&elapsed>1&&fps<(quality===0?40:30)&&quality<2){if(++slow>=2){quality++;slow=0;resize();}}else slow=0;
-   canvas.dataset.metrics=JSON.stringify({calls,triangles,fps,view,yaw,pitch,zoom,distance,storm,rainy,mist,quality,phase:shot?'shot':'idle'});
+   let cell;
+   if(camera===tacticalCamera){
+    const origin=axis.set(0,.29,0).project(camera).clone();
+    const edgeX=axis.set(1,.29,0).project(camera).clone(),edgeZ=axis.set(0,.29,1).project(camera);
+    cell=[Math.abs(edgeX.x-origin.x)*innerWidth/2,Math.abs(edgeZ.y-origin.y)*innerHeight/2];
+   }
+   canvas.dataset.metrics=JSON.stringify({calls,triangles,fps,view,yaw,pitch,zoom,distance,storm,rainy,mist,quality,cell,phase:shot?'shot':'idle'});
    elapsed=frames=0;
   }
  }

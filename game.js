@@ -82,15 +82,21 @@ function createPirateGame($, R) {
   const tray = FLEET.map((len, id) => {
     const node = button(`${id+1} · ${len} ô`, $('fleet'));
     node.dataset.ship = id;
-    node.onclick = () => choose(id);
+    let draggedClick = false;
+    node.onclick = e => { if (!draggedClick || e.detail === 0) choose(id); };
     node.addEventListener('pointerdown', e => {
       if (e.button !== 0 || dragging) return;
+      draggedClick = false;
       e.currentTarget.setPointerCapture(e.pointerId);
       dragStart(e, id, 0);
     });
     node.addEventListener('pointermove', dragMove);
-    node.addEventListener('pointerup', dragEnd);
+    node.addEventListener('pointerup', e => {
+      draggedClick = dragging?.pointer === e.pointerId && dragging.moved;
+      dragEnd(e);
+    });
     node.addEventListener('pointercancel', dragCancel);
+    node.addEventListener('lostpointercapture', dragCancel);
     return node;
   });
   const coordinates = [], minimap = [];
@@ -112,16 +118,18 @@ function createPirateGame($, R) {
     const placement = phase === 'placement', intro = phase === 'intro', active = phase === 'battle', result = phase === 'result';
     const free = intro || active || reviewing;
     const showSide = intro || placement ? 'own' : side;
+    const finishing = active && match.winner !== null;
     const aim = active && !busy && side === 'enemy';
     document.body.dataset.phase = phase;
     document.body.dataset.board = showSide;
     $('intro').hidden = !intro;
     $('placement').hidden = !placement;
     $('battle-actions').hidden = !active;
+    $('fire').hidden = !active;
     $('result').hidden = !result || reviewing;
     $('back-result').hidden = !reviewing;
-    $('tabs').hidden = !(active || reviewing) || !compact.matches;
-    $('minimap').hidden = !active || view !== 1 || side !== 'enemy';
+    $('tabs').hidden = !(active || reviewing) || finishing || !compact.matches;
+    $('minimap').hidden = !active || finishing || view !== 1 || side !== 'enemy';
     $('log').hidden = !active || view !== 1 || compact.matches || !history.length;
     $('coord').hidden = intro || (result && !reviewing);
     $('report').hidden = intro || (result && !reviewing);
@@ -180,6 +188,7 @@ function createPirateGame($, R) {
     clearTimeout(turnTimer);
     clearTimeout(mapTimer);
     phase = next;
+    side = 'enemy';
     busy = false; selected = ghost = dragging = null;
     reviewing = reviewFleet = false;
     if (next !== 'result') history = [];
@@ -278,6 +287,10 @@ function createPirateGame($, R) {
   function setView(next) {
     if (phase === 'placement' || (phase === 'result' && !reviewing)) return;
     if (view !== next) audio.play('view');
+    if (!compact.matches && phase === 'battle' && match.winner === null) {
+      clearTimeout(mapTimer);
+      side = 'enemy';
+    }
     view = next;
     try { localStorage.setItem('pirate.view', String(view)); } catch { /* Optional preference. */ }
     scene?.preset(next); render();
@@ -302,7 +315,14 @@ function createPirateGame($, R) {
   }
   function fireEffect(target, event, next) {
     const quick = reduced.matches;
-    audio.play('cannon'); scene?.fire(target, event);
+    const finalShot = match.winner !== null;
+    if (finalShot) { clearTimeout(mapTimer); side = target; render(); }
+    let impacted = false, settled = false;
+    audio.play('cannon');
+    scene?.fire(target, event, finalShot ? () => {
+      settled = true;
+      if (impacted) next();
+    } : null);
     turnTimer = setTimeout(() => {
       publishBoards();
       const verdict = event.state === MISS ? 'Trượt' : event.state === HIT ? 'Trúng tàu' : 'CHÌM!';
@@ -311,7 +331,9 @@ function createPirateGame($, R) {
       history = [message, ...history].slice(0,4);
       $('log').replaceChildren(...history.map(text => Object.assign(document.createElement('div'), {textContent:text})));
       render();
-      turnTimer = setTimeout(next, quick ? 95 : 750);
+      impacted = true;
+      if (!finalShot || !scene) turnTimer = setTimeout(next, quick ? 95 : 750);
+      else if (settled) next();
     }, quick ? 75 : 610);
   }
   function shoot() {
@@ -374,7 +396,10 @@ function createPirateGame($, R) {
     if (directions[e.key]) { e.preventDefault(); nudge(...directions[e.key]); }
     if (['Enter',' '].includes(e.key) && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLElement && e.target.tagName === 'SUMMARY')) { e.preventDefault(); if (!e.repeat) shoot(); }
   });
-  compact.addEventListener('change', render);
+  compact.addEventListener('change', () => {
+    if (!compact.matches && phase === 'battle' && match.winner === null) selectBoard('enemy');
+    else render();
+  });
   publishBoards(); render();
   return {
     attach(renderer) {
@@ -391,6 +416,7 @@ function createPirateGame($, R) {
       canvas.addEventListener('pointermove', dragMove);
       canvas.addEventListener('pointerup', dragEnd);
       canvas.addEventListener('pointercancel', dragCancel);
+      canvas.addEventListener('lostpointercapture', dragCancel);
       canvas.addEventListener('dblclick', e => {
         if (phase !== 'placement') return;
         const hit = cellAt(e), ship = hit?.side === 'own' && fleet.find(ship => cells(ship).includes(hit.cell));

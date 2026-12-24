@@ -26,8 +26,10 @@ test('random fleets fill 16 distinct in-bounds cells for every seed', () => {
 
 test('AI extends aligned hits, cannot wrap rows, ignores sunk targets and never repeats', () => {
   const shots = new Uint8Array(AREA);
-  shots[7] = shots[8] = HIT;
-  assert([6, 15, 9, 16, 0].includes(chooseShot(shots, () => 0)));
+  shots.fill(MISS);
+  shots[8] = HIT;
+  shots[7] = shots[9] = UNKNOWN;
+  assert.equal(chooseShot(shots, () => 0), 9);
   shots.fill(MISS);
   shots[19] = UNKNOWN; shots[26] = UNKNOWN; shots[27] = shots[28] = HIT; shots[29] = UNKNOWN;
   assert.equal(chooseShot(shots, () => 0), 26);
