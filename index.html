@@ -31,6 +31,7 @@
  .coord{position:fixed;left:clamp(8px,2vw,24px);top:auto;bottom:108px;z-index:4;max-width:calc(100% - 16px);max-height:calc(100dvh - 230px);overflow:auto;padding:4px 7px}.coord summary{display:flex;align-items:center;cursor:pointer;min-height:44px}.coord .cells{display:grid;grid-template-columns:repeat(8,minmax(38px,1fr));gap:2px;padding-bottom:3px}.cells button{min-width:0;padding:1px 2px;font-size:clamp(10px,1.3vw,13px);min-height:36px}.cells [data-occupied=true],.map [data-occupied=true]{background:#386c68}.cells [data-mark="1"],.map [data-mark="1"]{background:#37556e}.cells [data-mark="2"],.map [data-mark="2"]{background:#983f22}.cells [data-mark="3"],.map [data-mark="3"]{background:#682a37}.cells [aria-pressed=true]{background:var(--gold);color:#211408}
  .minimap,.log{position:fixed;z-index:3;bottom:108px}.minimap{left:clamp(8px,2vw,24px);padding:5px 7px}.minimap:not([hidden])~.coord{bottom:258px}.map{display:grid;grid-template-columns:repeat(8,1fr);width:106px;gap:1px}.map span{display:block;aspect-ratio:1;background:#2d4458;font-size:9px;line-height:1}.log{right:clamp(8px,2vw,24px);font-size:13px;padding:8px 12px}.log div+div{margin-top:5px}
  #error{inset:135px 8px auto;width:max-content;max-width:calc(100% - 16px);padding:8px 12px}.win-flag{display:none;font-size:48px}.result[data-winner=player] .win-flag{display:block}
+ #error-details{display:block;margin-top:4px;font-size:11px;font-weight:400;overflow-wrap:anywhere}
  @media(max-width:760px){
    header,footer{padding-inline:8px;flex-direction:column;align-items:stretch}.toolbar{justify-content:flex-start}.controls{padding:3px}.controls button{padding:0 6px;font-size:12px}h1{font-size:21px}.brand{padding:5px 9px;align-self:flex-start}.brand small{font-size:9px}
    .masthead{justify-content:space-between}.controls button{padding:0 5px}.full{display:none}.short{display:inline}
@@ -53,7 +54,7 @@
  <footer><div class="report" id="report" hidden><div id="status" role="status" tabindex="-1"></div><small id="stats"></small><small class="camera-hint" id="camera-hint"><span class="mouse-hint">Kéo để xoay · Cuộn để thu/phóng</span><span class="touch-hint">Kéo để xoay · Chụm để thu/phóng</span></small></div>
  <div id="battle-actions" class="battle-actions" hidden><div id="nudge" class="nudge" aria-label="Nhích ô ngắm"><button id="ArrowLeft" aria-label="Trái">←</button><button id="ArrowUp" aria-label="Lên">↑</button><button id="ArrowDown" aria-label="Xuống">↓</button><button id="ArrowRight" aria-label="Phải">→</button></div><button id="fire" class="fire">BẮN</button></div><button id="back-result" hidden>Về kết quả</button></footer>
  <section id="result" class="panel result" hidden><span class="win-flag" aria-hidden="true">🏴‍☠️</span><h2 id="result-title"></h2><p id="result-stats"></p><div class="row"><button id="replay" class="fire">Chơi lại</button><button id="home">Màn hình đầu</button><button id="review">Xem bàn địch</button></div></section>
- <p id="error" class="panel" hidden>Không mở được cảnh 3D. Bạn vẫn có thể chơi bằng bàn theo tọa độ.</p>
+ <p id="error" class="panel" hidden>Không mở được cảnh 3D. Bạn vẫn có thể chơi bằng bàn theo tọa độ.<small id="error-details"></small></p>
 <!-- bundle:start -->
 <script>
 const Battleship = (() => {
@@ -655,6 +656,21 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script><script>
 'use strict';
 const $ = id => document.getElementById(id);
+const BUILD_VERSION = '3d-diag.1';
+function showSceneError(reason){
+ const probe = type => {
+  try {
+   const context = document.createElement('canvas').getContext(type);
+   if (!context) return 'null';
+   context.getExtension('WEBGL_lose_context')?.loseContext();
+   return 'OK';
+  } catch {
+   return 'ngoại lệ';
+  }
+ };
+ $('error-details').textContent = `${reason} · WebGL 2: ${probe('webgl2')} · WebGL 1: ${probe('webgl')} · Bản ${BUILD_VERSION}`;
+ $('error').hidden = false;
+}
 function main(T, game, rules){
  const scene=new T.Scene(), perspective=new T.PerspectiveCamera(40,1,.1,240), tacticalCamera=new T.OrthographicCamera(-4,4,8,-8,.1,240);
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -1040,7 +1056,7 @@ function main(T, game, rules){
   }
   canvas.dataset.enemyModels=enemy.models.size;canvas.dataset.ownModels=own.models.size;
  }
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('error').hidden=false;$('coord').open=true;});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showSceneError('Mất kết nối WebGL');$('coord').open=true;});
  canvas.addEventListener('webglcontextrestored',()=>{$('error').hidden=true;});
  function resize(){
   perspective.aspect=innerWidth/innerHeight;
@@ -1217,5 +1233,9 @@ function main(T, game, rules){
  addEventListener('visibilitychange',visibility);visibility();
 }
 const pirateGame=createPirateGame($,Battleship);
-try{main(THREE,pirateGame,Battleship);}catch(error){$('error').hidden=false;console.error(error);}
+try{main(THREE,pirateGame,Battleship);}catch(error){
+ const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+ showSceneError(reason.slice(0,200));
+ console.error(error);
+}
 </script></body></html>
