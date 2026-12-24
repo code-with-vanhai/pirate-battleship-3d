@@ -1,14 +1,592 @@
 <!doctype html>
-<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bắn Tàu Hải Tặc — Thử cảnh 3D</title>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bắn Tàu Hải Tặc 3D</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#142c45;color:#fff4d6;font:600 14px system-ui,sans-serif}canvas{display:block;width:100%;height:100%;position:fixed;inset:0}header,footer{position:fixed;z-index:1;left:0;right:0;padding:clamp(12px,3vw,36px);display:flex;justify-content:space-between;gap:12px;align-items:center;pointer-events:none}header{top:0;align-items:flex-start}footer{bottom:0;align-items:flex-end;padding-bottom:max(18px,env(safe-area-inset-bottom))}header>*,footer>*{pointer-events:auto}.brand,.controls,.report{background:#101d2deb;border:1px solid #deb77a80;border-radius:14px;padding:10px 14px;box-shadow:0 6px 22px #040d2150}.brand small{color:#ffca79;letter-spacing:.2em;font-size:10px}h1{font:700 clamp(20px,3vw,36px) Georgia,serif;margin:1px 0 0}.controls{display:flex;gap:6px;flex-wrap:wrap}button{min-height:44px;padding:0 12px;border:1px solid #867256;border-radius:8px;background:#233244;color:#fff4d6;font:inherit;cursor:pointer}button[aria-pressed=true],.fire{background:#ffd082;color:#241708;border-color:#ffd082}button:disabled{opacity:.55;cursor:wait}button:focus-visible{outline:3px solid white;outline-offset:2px}.report{min-width:155px}.report small{color:#e4d0ad}.actions{display:flex;gap:6px}#error{position:fixed;inset:45% 8% auto;padding:20px;background:#16243a;z-index:2}#badge{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);font:900 clamp(29px,6vw,72px) Georgia,serif;color:#ffdc91;text-shadow:0 3px 0 #6b2c1e,0 5px 22px #101521;pointer-events:none;z-index:2;white-space:nowrap}@media(max-width:650px){header,footer{flex-direction:column;align-items:stretch;gap:6px}header{max-width:100%}.brand{align-self:flex-start}.controls{align-self:flex-start;padding:5px}.report{align-self:flex-start;padding:5px 9px}.actions>button{flex:1;padding:0 6px}.controls button{padding:0 8px}}
  html{overscroll-behavior:none}canvas{touch-action:none;cursor:grab;user-select:none}canvas.dragging{cursor:grabbing}.axis-labels{position:fixed;inset:0;pointer-events:none;font-size:clamp(10px,1.2vw,15px);font-weight:800}.axis-labels span{position:absolute;left:0;top:0;line-height:1;padding:3px 5px;border-radius:5px;background:#102f43e8;color:#fff8dd}.camera-hint{display:block;margin-top:4px}.touch-hint{display:none}@media(pointer:coarse){.mouse-hint{display:none}.touch-hint{display:inline}}
   .axis-labels span{width:18px;height:18px;display:grid;place-items:center;padding:0;font-size:11px}.axis-labels svg{position:absolute;width:100%;height:100%;inset:0;stroke:#c9eef9;stroke-width:1;opacity:.64}
   @media(max-width:420px){.controls{gap:4px}.controls button{font-size:12px;padding:0 6px}}
+ [hidden]{display:none!important}
+ :root{--panel:#101d2df5;--line:#a99165;--gold:#ffd082;--footer:max(12px,env(safe-area-inset-bottom))}
+ header{padding:clamp(8px,2vw,24px);gap:8px}footer{padding:12px clamp(8px,2vw,24px) var(--footer);z-index:3}
+ .toolbar,.row,.masthead{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.toolbar{justify-content:flex-end}.controls{gap:3px;padding:5px}
+ .masthead{flex-wrap:nowrap}.short{display:none}.axis-labels{overflow:hidden}canvas.locked{cursor:default}
+ #quality{min-height:44px;background:#233244;color:#fff4d6;border:1px solid var(--line);border-radius:6px;margin-bottom:8px;font:inherit}
+ button{min-width:44px}button:disabled{cursor:default}button[aria-disabled=true]{cursor:default}.fire{font-weight:900;font-size:19px;min-height:52px;padding-inline:18px}
+ .panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 8px 25px #060d2866;padding:14px;color:#fff4d6}
+ .panel h2{font:700 clamp(21px,3vw,32px) Georgia,serif;margin:0 0 9px}.panel p{margin:6px 0 12px;line-height:1.45}.intro{position:fixed;z-index:2;left:clamp(8px,2vw,24px);bottom:var(--footer);max-width:min(368px,calc(100% - 16px))}
+ .result{position:fixed;z-index:5;left:50%;top:49%;transform:translate(-50%,-50%);width:min(500px,calc(100% - 18px));text-align:center}.result .row{justify-content:center}.result[data-winner=player] h2{color:var(--gold)}
+ dialog::backdrop{background:#030a14b8}dialog{width:min(460px,calc(100% - 18px))}
+ .report{align-self:flex-end;width:min(295px,100%);min-width:0}.report small{display:block}.report .camera-hint{margin-top:4px}
+ .placement{position:fixed;z-index:3;right:clamp(8px,2vw,24px);top:50%;transform:translateY(-50%);width:min(258px,29vw)}.fleet{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-block:8px}.fleet button{padding:0 2px;touch-action:none}.fleet button[data-placed=true]::after{content:' ✓';color:#9ceca8}.fleet button[aria-pressed=true]::after{color:#225941}
+ .labels span.board-name{width:auto;height:auto;padding:4px 8px;font-size:12px;white-space:nowrap}
+ .tabs{position:fixed;top:120px;left:8px;z-index:3}.battle-actions{display:flex;align-items:flex-end;gap:6px}.nudge{display:flex;gap:3px}.nudge button{padding:0}
+ .coord{position:fixed;left:clamp(8px,2vw,24px);top:auto;bottom:108px;z-index:4;max-width:calc(100% - 16px);max-height:calc(100dvh - 230px);overflow:auto;padding:4px 7px}.coord summary{display:flex;align-items:center;cursor:pointer;min-height:44px}.coord .cells{display:grid;grid-template-columns:repeat(8,minmax(38px,1fr));gap:2px;padding-bottom:3px}.cells button{min-width:0;padding:1px 2px;font-size:clamp(10px,1.3vw,13px);min-height:36px}.cells [data-occupied=true],.map [data-occupied=true]{background:#386c68}.cells [data-mark="1"],.map [data-mark="1"]{background:#37556e}.cells [data-mark="2"],.map [data-mark="2"]{background:#983f22}.cells [data-mark="3"],.map [data-mark="3"]{background:#682a37}.cells [aria-pressed=true]{background:var(--gold);color:#211408}
+ .minimap,.log{position:fixed;z-index:3;bottom:108px}.minimap{left:clamp(8px,2vw,24px);padding:5px 7px}.minimap:not([hidden])~.coord{bottom:258px}.map{display:grid;grid-template-columns:repeat(8,1fr);width:106px;gap:1px}.map span{display:block;aspect-ratio:1;background:#2d4458;font-size:9px;line-height:1}.log{right:clamp(8px,2vw,24px);font-size:13px;padding:8px 12px}.log div+div{margin-top:5px}
+ #error{inset:135px 8px auto;width:max-content;max-width:calc(100% - 16px);padding:8px 12px}.win-flag{display:none;font-size:48px}.result[data-winner=player] .win-flag{display:block}
+ @media(max-width:760px){
+   header,footer{padding-inline:8px;flex-direction:column;align-items:stretch}.toolbar{justify-content:flex-start}.controls{padding:3px}.controls button{padding:0 6px;font-size:12px}h1{font-size:21px}.brand{padding:5px 9px;align-self:flex-start}.brand small{font-size:9px}
+   .masthead{justify-content:space-between}.controls button{padding:0 5px}.full{display:none}.short{display:inline}
+   .tabs{position:static}.tabs button{padding:0 9px}.placement{top:auto;bottom:calc(var(--footer) + 58px);right:8px;left:8px;width:auto;transform:none;padding:7px}.placement h2,.placement p{display:none}.fleet{grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 4px}.fleet button{min-width:0;font-size:11px}.placement .row button{flex:1;padding-inline:2px;font-size:12px}
+   .report{align-self:flex-start;padding:5px 8px;width:auto}.report .camera-hint{display:none}.battle-actions{align-items:center;justify-content:space-between}.battle-actions .fire{flex:1}.coord{left:8px;bottom:115px}.coord .cells{grid-template-columns:repeat(8,minmax(0,1fr));width:min(334px,calc(100vw - 32px))}.minimap{bottom:154px;left:8px}.map{width:68px}.minimap:not([hidden])~.coord{bottom:115px;left:auto;right:8px}body[data-phase=placement] .coord{bottom:calc(var(--footer) + 166px)}
+ }
+ @media (prefers-reduced-motion:no-preference){.result[data-winner=player] .win-flag{animation:flag .6s ease-out both}@keyframes flag{from{transform:scale(.65);opacity:0}to{transform:scale(1);opacity:1}}}
  </style><body>
-<header><div class="brand"><small>THỬ CẢNH 3D · VỊNH ĐẦU LÂU</small><h1>Bắn Tàu Hải Tặc</h1></div><div class="controls"><button id="high" aria-pressed="true">Góc cao</button><button id="boat" aria-pressed="false">Góc thuyền</button><button id="sun" aria-pressed="true">Nắng</button><button id="storm" aria-pressed="false">Bão đêm</button></div></header>
- <div id="axis-labels" class="axis-labels" aria-hidden="true"></div>
- <footer><div class="report"><div id="status" role="status">Hạm đội mẫu · 2 / 3 / 4 ô</div><small id="stats"></small><small class="camera-hint"><span class="mouse-hint">Kéo chuột trái để xoay · Cuộn để thu/phóng</span><span class="touch-hint">Kéo để xoay · Chụm hai ngón để thu/phóng</span></small></div><div class="actions"><button id="reset">Đặt lại</button><button id="miss">Bắn trượt</button><button id="hit" class="fire">Bắn trúng</button></div></footer><div id="badge" hidden></div><p id="error" hidden>Không mở được cảnh 3D. Hãy mở tệp bằng trình duyệt có WebGL.</p>
+<header><div class="masthead"><div class="brand"><small>VỊNH ĐẦU LÂU · ĐẤU VỚI MÁY</small><h1>Bắn Tàu Hải Tặc</h1></div><button id="mute" aria-label="Tắt âm thanh" title="Tắt hoặc bật âm thanh (M)">🔊</button></div>
+ <div class="toolbar"><div class="controls" aria-label="Góc nhìn"><button id="high" aria-label="Góc cao"><span class="full">Góc cao</span><span class="short">Cao</span></button><button id="boat" aria-label="Góc thuyền"><span class="full">Góc thuyền</span><span class="short">Thuyền</span></button></div>
+ <div class="controls" aria-label="Thời tiết"><button id="sun">Nắng</button><button id="rain">Mưa</button><button id="fog">Sương</button><button id="storm" aria-label="Bão đêm">Bão<span class="full"> đêm</span></button></div></div>
+ <div id="tabs" class="tabs row" aria-label="Bàn cờ" hidden><button id="tab-enemy">Bàn địch</button><button id="tab-own">Bàn của tôi</button></div></header>
+ <div id="axis-labels" class="axis-labels labels" aria-hidden="true"></div>
+ <section id="intro" class="panel intro"><h2>Giành lấy Vịnh Đầu Lâu</h2><p>Xếp hạm đội, tìm vị trí tàu địch và đánh chìm chúng trước khi máy tìm ra tàu của bạn.</p><div class="row"><button class="fire" id="play">Chơi ngay</button><button id="help">Cách chơi</button></div></section>
+ <dialog class="panel" id="rules-dialog"><h2>Cách chơi</h2><p>Xếp 6 tàu lên bàn 8×8: ba tàu 2 ô, hai tàu 3 ô và một tàu 4 ô. Tàu có thể nằm cạnh nhau nhưng không được chồng ô.</p><p>Chọn ô địch rồi bấm Bắn, Enter hoặc chạm lại ô đó. Mỗi lượt một phát, kể cả bắn trúng. Ai đánh chìm cả hạm đội đối thủ trước thì thắng.</p><p>Kéo để xoay góc, cuộn hoặc chụm hai ngón để thu/phóng. Dùng phím mũi tên để ngắm, V đổi góc và M tắt tiếng.</p><label for="quality">Chất lượng cảnh</label> <select id="quality"><option value="auto">Tự động</option><option value="high">Cao</option><option value="low">Thấp</option></select><form method="dialog"><button>Đóng</button></form></dialog>
+ <section class="panel placement" id="placement" hidden><h2>Xếp tàu</h2><p>Kéo tàu vào bàn, hoặc chọn tàu rồi chạm ô đầu. Nhấp đúp vào tàu hoặc nhấn R để xoay.</p><div class="fleet" id="fleet"></div><div class="row"><button id="rotate" aria-label="Xoay tàu">↻ Xoay</button><button id="random">Ngẫu nhiên</button><button id="clear">Xoá hết</button><button id="start" class="fire" disabled>Bắt đầu</button></div></section>
+ <button id="minimap" class="minimap panel" aria-label="Phóng to bàn của tôi" hidden><small>Bàn của tôi</small><span id="map" class="map" aria-hidden="true"></span></button>
+ <details id="coord" class="coord panel" hidden><summary>Bàn theo tọa độ</summary><div class="cells" id="cells"></div></details>
+ <div id="log" class="log panel" aria-label="Nhật ký trận" hidden></div>
+ <footer><div class="report" id="report" hidden><div id="status" role="status" tabindex="-1"></div><small id="stats"></small><small class="camera-hint" id="camera-hint"><span class="mouse-hint">Kéo để xoay · Cuộn để thu/phóng</span><span class="touch-hint">Kéo để xoay · Chụm để thu/phóng</span></small></div>
+ <div id="battle-actions" class="battle-actions" hidden><div id="nudge" class="nudge" aria-label="Nhích ô ngắm"><button id="ArrowLeft" aria-label="Trái">←</button><button id="ArrowUp" aria-label="Lên">↑</button><button id="ArrowDown" aria-label="Xuống">↓</button><button id="ArrowRight" aria-label="Phải">→</button></div><button id="fire" class="fire">BẮN</button></div><button id="back-result" hidden>Về kết quả</button></footer>
+ <section id="result" class="panel result" hidden><span class="win-flag" aria-hidden="true">🏴‍☠️</span><h2 id="result-title"></h2><p id="result-stats"></p><div class="row"><button id="replay" class="fire">Chơi lại</button><button id="home">Màn hình đầu</button><button id="review">Xem bàn địch</button></div></section>
+ <div id="badge" aria-hidden="true" hidden></div><p id="error" class="panel" hidden>Không mở được cảnh 3D. Bạn vẫn có thể chơi bằng bàn theo tọa độ.</p>
+<!-- bundle:start -->
+<script>
+const Battleship = (() => {
+  'use strict';
+  const SIZE = 8, AREA = SIZE ** 2, FLEET = Object.freeze([2, 2, 2, 3, 3, 4]);
+  const UNKNOWN = 0, MISS = 1, HIT = 2, SUNK = 3;
+  const within = (x, y) => Number.isInteger(x) && x >= 0 && x < SIZE && Number.isInteger(y) && y >= 0 && y < SIZE;
+  const label = cell => `${'ABCDEFGH'[cell % SIZE]}${Math.floor(cell / SIZE) + 1}`;
+  const row = cell => Math.floor(cell / SIZE);
+  const pick = (items, rng) => items[Math.floor(rng() * items.length)];
+
+  function cells({ id, x, y, vertical }) {
+    const length = FLEET[id], dx = vertical ? 0 : 1, dy = vertical ? 1 : 0;
+    if (!length || !within(x, y) || !within(x + dx * (length - 1), y + dy * (length - 1))) return [];
+    return Array.from({ length }, (_, i) => (y + dy * i) * SIZE + x + dx * i);
+  }
+
+  function canPlace(fleet, ship) {
+    const footprint = cells(ship);
+    return footprint.length > 0 && !fleet.some(other => other.id !== ship.id && cells(other).some(cell => footprint.includes(cell)));
+  }
+
+  const placements = FLEET.map((_, id) => {
+    const list = [];
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) for (const vertical of [false, true]) {
+      const ship = { id, x, y, vertical };
+      if (cells(ship).length) list.push(Object.freeze(ship));
+    }
+    return list;
+  });
+
+  function randomFleet(rng = Math.random) {
+    const fleet = [];
+    for (let id = FLEET.length - 1; id >= 0; id--) {
+      const available = placements[id].filter(ship => canPlace(fleet, ship));
+      // At length ≤ 3 there are at least 16 disjoint placements and ≤ 13 occupied cells.
+      fleet.push({ ...pick(available, rng) });
+    }
+    return fleet.reverse();
+  }
+
+  function chooseShot(shots, rng = Math.random) {
+    const scores = new Uint8Array(AREA);
+    const unknown = [], parity = [];
+    for (let cell = 0; cell < AREA; cell++) {
+      if (shots[cell] !== UNKNOWN) continue;
+      unknown.push(cell);
+      const x = cell % SIZE, y = row(cell);
+      if ((x + y) % 2 === 0) parity.push(cell);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!within(x+dx, y+dy) || shots[cell + dx + dy * SIZE] !== HIT) continue;
+        scores[cell] += 1;
+        if (within(x+2*dx, y+2*dy) && shots[cell + 2*(dx + dy*SIZE)] === HIT) scores[cell] += 4;
+      }
+    }
+    const best = Math.max(...scores);
+    return pick(best ? unknown.filter(cell => scores[cell] === best) : parity.length ? parity : unknown, rng);
+  }
+
+  class Board {
+    #fleet;
+    #owners = new Int8Array(AREA).fill(-1);
+    #shots = new Uint8Array(AREA);
+    #sunk = new Set();
+    constructor(fleet) {
+      if (fleet.length !== FLEET.length || new Set(fleet.map(ship => ship.id)).size !== FLEET.length || !fleet.every(ship => canPlace(fleet, ship))) {
+        throw new RangeError('Invalid fleet');
+      }
+      this.#fleet = fleet.map(ship => ({ ...ship, cells: cells(ship) }));
+      this.#fleet.forEach((ship, i) => ship.cells.forEach(cell => { this.#owners[cell] = i; }));
+    }
+    fire(cell) {
+      if (!Number.isInteger(cell) || this.#shots[cell] !== UNKNOWN) return null;
+      const owner = this.#owners[cell];
+      if (owner < 0) {
+        this.#shots[cell] = MISS;
+        return { cell, state: MISS };
+      }
+      this.#shots[cell] = HIT;
+      const ship = this.#fleet[owner];
+      if (!ship.cells.every(c => this.#shots[c] === HIT)) return { cell, state: HIT };
+      this.#sunk.add(ship.id);
+      for (const c of ship.cells) this.#shots[c] = SUNK;
+      return { cell, state: SUNK };
+    }
+    get shots() { return this.#shots.slice(); }
+    get remaining() { return FLEET.length - this.#sunk.size; }
+    view(reveal) {
+      return { shots: this.shots, remaining: this.remaining, ships: this.#fleet.flatMap(({ cells: _, ...ship }) => {
+        const sunk = this.#sunk.has(ship.id);
+        return reveal || sunk ? [{ ...ship, sunk }] : [];
+      }) };
+    }
+  }
+
+  class Match {
+    #own;
+    #enemy;
+    #turn = 'player';
+    #winner = null;
+    #rng;
+    constructor(fleet, rng = Math.random) {
+      this.#rng = rng;
+      this.#own = new Board(fleet);
+      this.#enemy = new Board(randomFleet(rng));
+    }
+    get turn() { return this.#turn; }
+    get winner() { return this.#winner; }
+    view(side, review = false) {
+      return side === 'own' ? this.#own.view(true) : this.#enemy.view(review && this.#winner !== null);
+    }
+    #take(board, cell, next) {
+      const event = board.fire(cell);
+      if (!event) return null;
+      if (!board.remaining) {
+        this.#winner = this.#turn;
+        this.#turn = null;
+      } else this.#turn = next;
+      return event;
+    }
+    playerShot(cell) {
+      return this.#turn === 'player' ? this.#take(this.#enemy, cell, 'computer') : null;
+    }
+    computerShot() {
+      // Only public shot history crosses the AI boundary, never any fleet data.
+      return this.#turn === 'computer' ? this.#take(this.#own, chooseShot(this.#own.shots, this.#rng), 'player') : null;
+    }
+  }
+  return Object.freeze({ SIZE, AREA, FLEET, UNKNOWN, MISS, HIT, SUNK, label, cells, canPlace, randomFleet, chooseShot, Match });
+})();
+if (typeof module !== 'undefined') module.exports = Battleship;
+
+function createPirateEffects() {
+  'use strict';
+  let ctx, master, noise, air, airGain, weather = 'sun', muted = false;
+  try { muted = localStorage.getItem('pirate.muted') === 'true'; } catch { /* Optional preference. */ }
+  function updateAir() {
+    if (!ctx) return;
+    air.frequency.setTargetAtTime({sun:240,rain:3300,fog:370,storm:770}[weather], ctx.currentTime, .20);
+    airGain.gain.setTargetAtTime({sun:.045,rain:.037,fog:.028,storm:.080}[weather], ctx.currentTime, .22);
+  }
+  function unlock(e) {
+    if (!e.isTrusted) return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    if (!ctx) {
+      ctx = new Audio();
+      noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1);
+      master = ctx.createGain(); master.gain.value = muted ? 0 : .65; master.connect(ctx.destination);
+      const loop = ctx.createBufferSource();
+      loop.buffer = noise; loop.loop = true;
+      air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.Q.value = .5;
+      airGain = ctx.createGain(); airGain.gain.value = 0;
+      loop.connect(air).connect(airGain).connect(master); loop.start();
+      updateAir();
+    }
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+  }
+  addEventListener('pointerup', unlock, {capture:true});
+  addEventListener('keydown', unlock, {capture:true});
+  document.addEventListener('visibilitychange', () => {
+    if (ctx && document.hidden && ctx.state === 'running') void ctx.suspend().catch(() => {});
+    if (ctx && !document.hidden && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+  });
+  const effects = {
+    aim:[.045,2350,.105], view:[.23,670,.10], cannon:[.34,170,.37],
+    splash:[.45,1170,.27,'bandpass'], hit:[.49,460,.49,'lowpass'],
+    sink:[.86,280,.63,'lowpass'], win:[.83,1450,.32,'bandpass'], loss:[.91,95,.57,'lowpass']
+  };
+  return {
+    get muted(){ return muted; },
+    toggle() {
+      muted = !muted;
+      if (ctx) master.gain.setTargetAtTime(muted ? 0 : .65, ctx.currentTime, .012);
+      try { localStorage.setItem('pirate.muted', String(muted)); } catch { /* Optional preference. */ }
+    },
+    setWeather(next) { if (weather !== next) { weather = next; updateAir(); } },
+    play(name) {
+      if (muted || !ctx || ctx.state !== 'running') return;
+      const [length,frequency,level,kind='bandpass'] = effects[name], now = ctx.currentTime;
+      const burst = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      burst.buffer = noise; filter.type = kind; filter.Q.value = .85;
+      filter.frequency.setValueAtTime(frequency, now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(45,frequency*.36), now+length);
+      gain.gain.setValueAtTime(.001, now); gain.gain.exponentialRampToValueAtTime(level, now+.012);
+      gain.gain.exponentialRampToValueAtTime(.001, now+length);
+      burst.connect(filter).connect(gain).connect(master); burst.start(now, 0, length);
+    }
+  };
+}
+
+function createPirateGame($, R) {
+  'use strict';
+  const { SIZE, AREA, FLEET, MISS, HIT, SUNK, label, canPlace, cells, randomFleet, Match } = R;
+  const compact = matchMedia('(max-width: 760px)'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const audio = createPirateEffects();
+  const marks = ['', '○', '✹', '☠'], descriptions = ['chưa bắn', 'trượt', 'trúng', 'chìm'];
+  const demo = [{id:0,x:1,y:4,vertical:true}, {id:3,x:4,y:1,vertical:true}, {id:5,x:6,y:3,vertical:true}];
+  const empty = () => ({ shots: new Uint8Array(AREA), ships: [], remaining: FLEET.length });
+  let phase = 'intro', side = 'enemy', weather = 'sun', scene, fleet = [], match, selected = null;
+  let chosen = 0, vertical = false, ghost = null, dragging = null, busy = false;
+  let reviewing = false, reviewFleet = false, turnTimer, mapTimer, started = 0, message = '', history = [];
+  let view = 0, boards = { own: empty(), enemy: empty() };
+  try { view = localStorage.getItem('pirate.view') === '1' ? 1 : 0; } catch { /* File viewers can disable storage. */ }
+
+  const button = (text, parent) => {
+    const node = document.createElement('button');
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  const tray = FLEET.map((len, id) => {
+    const node = button(`${id+1} · ${len} ô`, $('fleet'));
+    node.dataset.ship = id;
+    node.onclick = () => choose(id);
+    node.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || dragging) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragStart(e, id, 0);
+    });
+    node.addEventListener('pointermove', dragMove);
+    node.addEventListener('pointerup', dragEnd);
+    node.addEventListener('pointercancel', dragCancel);
+    return node;
+  });
+  const coordinates = [], minimap = [];
+  for (let c = 0; c < AREA; c++) {
+    const node = button(label(c), $('cells'));
+    node.dataset.cell = c;
+    node.onclick = () => coordinate(c);
+    coordinates.push(node);
+    const dot = document.createElement('span');
+    $('map').append(dot);
+    minimap.push(dot);
+  }
+
+  function publishBoards() {
+    if (match) boards = { own: match.view('own'), enemy: match.view('enemy', reviewFleet) };
+    else boards = { own: { ...empty(), ships: phase === 'intro' ? demo : fleet }, enemy: empty() };
+  }
+  function render() {
+    const placement = phase === 'placement', intro = phase === 'intro', active = phase === 'battle', result = phase === 'result';
+    const free = intro || active || reviewing;
+    const showSide = intro || placement ? 'own' : side;
+    const aim = active && !busy && side === 'enemy';
+    document.body.dataset.phase = phase;
+    document.body.dataset.board = showSide;
+    $('intro').hidden = !intro;
+    $('placement').hidden = !placement;
+    $('battle-actions').hidden = !active;
+    $('result').hidden = !result || reviewing;
+    $('back-result').hidden = !reviewing;
+    $('tabs').hidden = !(active || reviewing) || !compact.matches;
+    $('minimap').hidden = !active || view !== 1 || side !== 'enemy';
+    $('log').hidden = !active || view !== 1 || compact.matches || !history.length;
+    $('coord').hidden = intro || (result && !reviewing);
+    $('report').hidden = intro || (result && !reviewing);
+    $('camera-hint').hidden = !free;
+    $('boat').disabled = placement || (result && !reviewing);
+    $('high').setAttribute('aria-pressed', String(placement || view === 0));
+    $('boat').setAttribute('aria-pressed', String(!placement && view === 1));
+    $('boat').title = placement ? 'Mở góc thuyền sau khi xếp tàu' : 'Góc thuyền (V)';
+    $('mute').setAttribute('aria-pressed', String(audio.muted));
+    $('mute').textContent = audio.muted ? '🔇' : '🔊';
+    audio.setWeather(weather);
+    for (const option of ['sun','rain','fog','storm']) $(option).setAttribute('aria-pressed', String(option === weather));
+    for (const name of ['enemy','own']) $(`tab-${name}`).setAttribute('aria-pressed', String(showSide === name));
+    $('status').textContent = message;
+    $('stats').textContent = placement ? `${fleet.length}/6 tàu · ${vertical ? 'Dọc' : 'Ngang'}` : `Ta còn ${boards.own.remaining}/6 · Địch còn ${boards.enemy.remaining}/6`;
+    $('start').disabled = fleet.length !== FLEET.length;
+    $('fire').disabled = !aim || selected === null;
+    $('fire').textContent = selected === null ? 'BẮN' : `BẮN Ô ${label(selected)}`;
+    $('nudge').hidden = !compact.matches || view !== 1 || side !== 'enemy';
+    for (const [id,node] of tray.entries()) {
+      const placed = fleet.some(ship => ship.id === id);
+      node.dataset.placed = String(placed);
+      node.setAttribute('aria-pressed', String(chosen === id));
+      node.setAttribute('aria-label', `Tàu ${id+1}, ${FLEET[id]} ô, ${placed ? 'đã xếp' : 'chưa xếp'}`);
+    }
+    const board = boards[showSide], occupied = new Uint8Array(AREA);
+    for (const ship of board.ships) for (const c of cells(ship)) occupied[c] = ship.id+1;
+    for (const [c,node] of coordinates.entries()) {
+      const mark = board.shots[c], name = label(c), ship = occupied[c];
+      node.dataset.mark = mark;
+      node.dataset.occupied = String(!!ship);
+      node.setAttribute('aria-label', `Ô ${name}, ${ship ? `tàu ${ship}, ` : ''}${descriptions[mark]}`);
+      node.setAttribute('aria-pressed', String(!placement && showSide === 'enemy' && selected === c));
+      node.textContent = mark ? `${name} ${marks[mark]}` : name;
+      node.setAttribute('aria-disabled', String(!placement && (!aim || !!mark)));
+    }
+    if (!$('minimap').hidden) {
+      const own = boards.own, locations = new Set(own.ships.flatMap(cells));
+      for (const [c,node] of minimap.entries()) {
+        node.dataset.mark = own.shots[c];
+        node.dataset.occupied = String(locations.has(c));
+        node.textContent = marks[own.shots[c]];
+      }
+    }
+    renderScene();
+  }
+  function renderScene() {
+    scene?.update({
+      phase, view: phase === 'placement' ? 0 : view,
+      side: phase === 'intro' || phase === 'placement' ? 'own' : side,
+      boards, selected, ghost, weather, free: phase === 'intro' || phase === 'battle' || reviewing,
+      reviewing, aiming: phase === 'battle' && !busy, quality: $('quality').value
+    });
+  }
+  function transition(next) {
+    clearTimeout(turnTimer);
+    clearTimeout(mapTimer);
+    phase = next;
+    busy = false; selected = ghost = dragging = null;
+    reviewing = reviewFleet = false;
+    if (next !== 'result') history = [];
+    $('coord').open = !scene && next !== 'intro';
+    scene?.reset();
+  }
+  function placement() {
+    transition('placement');
+    match = null; fleet = []; chosen = 0; vertical = false;
+    message = 'Xếp 6 tàu của bạn';
+    publishBoards(); render(); tray[0].focus();
+  }
+  function intro() {
+    transition('intro');
+    match = null; message = '';
+    publishBoards(); render(); $('play').focus();
+  }
+  function choose(id) {
+    chosen = id;
+    vertical = fleet.find(ship => ship.id === id)?.vertical ?? false;
+    render();
+  }
+  function candidate(cell, id = chosen, along = vertical, offset = 0) {
+    if (cell === null || id === null) return null;
+    return { id, x: cell % SIZE - (along ? 0 : offset), y: Math.floor(cell / SIZE) - (along ? offset : 0), vertical: along };
+  }
+  function place(ship) {
+    if (!ship) return;
+    if (!canPlace(fleet, ship)) {
+      message = 'Không thể xếp: tàu chồng nhau hoặc ra ngoài bàn';
+    } else {
+      fleet = fleet.filter(other => other.id !== ship.id).concat(ship);
+      publishBoards();
+      const next = tray.findIndex((_, id) => !fleet.some(other => other.id === id));
+      chosen = next === -1 ? ship.id : next;
+      vertical = next === -1 ? ship.vertical : false;
+      message = `Đã xếp tàu ${ship.id+1} tại ${label(ship.y*SIZE+ship.x)}`;
+    }
+    render();
+  }
+  function rotate() {
+    const ship = fleet.find(other => other.id === chosen);
+    if (ship) {
+      const turned = { ...ship, vertical: !ship.vertical };
+      if (!canPlace(fleet, turned)) { message = 'Không đủ chỗ để xoay tàu này'; render(); return; }
+      fleet = fleet.map(other => other.id === chosen ? turned : other);
+      publishBoards();
+    }
+    vertical = !vertical;
+    message = `Tàu ${chosen+1} · ${vertical ? 'Dọc' : 'Ngang'}`;
+    render();
+  }
+  function cellAt(e, snap = 0) { return scene?.cellAt(e.clientX, e.clientY, snap) ?? null; }
+  function dragStart(e, id, offset) {
+    const ship = fleet.find(other => other.id === id);
+    dragging = { pointer: e.pointerId, x: e.clientX, y: e.clientY, offset, id, vertical: ship?.vertical ?? (id === chosen && vertical), moved: false };
+  }
+  function dragMove(e) {
+    if (!dragging || dragging.pointer !== e.pointerId) return;
+    if (!dragging.moved && Math.hypot(e.clientX-dragging.x,e.clientY-dragging.y) < 6) return;
+    dragging.moved = true;
+    const hit = cellAt(e);
+    const target = hit?.side === 'own' ? candidate(hit.cell, dragging.id, dragging.vertical, dragging.offset) : null;
+    ghost = target && { ...target, valid: canPlace(fleet, target) };
+    renderScene();
+  }
+  function dragEnd(e) {
+    if (!dragging || dragging.pointer !== e.pointerId) return;
+    const current = dragging;
+    dragging = ghost = null;
+    const hit = cellAt(e);
+    if (current.moved) {
+      if (hit?.side === 'own') place(candidate(hit.cell, current.id, current.vertical, current.offset));
+      else render();
+    } else if (e.target === scene?.canvas && hit?.side === 'own') {
+      if (current.id !== null) choose(current.id);
+      else if (chosen !== null) place(candidate(hit.cell));
+    }
+  }
+  function dragCancel(e) {
+    if (e.pointerId !== dragging?.pointer) return;
+    dragging = ghost = null; renderScene();
+  }
+  function coordinate(cell) {
+    if (phase === 'placement') place(candidate(cell));
+    else if (phase === 'battle' && !busy && side === 'enemy' && !boards.enemy.shots[cell]) {
+      if (selected === cell) shoot();
+      else aimAt(cell);
+    }
+  }
+
+  function aimAt(cell) {
+    selected = cell; message = `Lượt của bạn · Đang ngắm ${label(cell)}`;
+    audio.play('aim'); render();
+  }
+  function setView(next) {
+    if (phase === 'placement' || (phase === 'result' && !reviewing)) return;
+    if (view !== next) audio.play('view');
+    view = next;
+    try { localStorage.setItem('pirate.view', String(view)); } catch { /* Optional preference. */ }
+    scene?.preset(next); render();
+  }
+  function selectBoard(next) { clearTimeout(mapTimer); side = next; render(); }
+  function nudge(dx,dy) {
+    if (phase !== 'battle' || busy || side !== 'enemy') return;
+    let x = selected === null ? 3 : selected % SIZE, y = selected === null ? 3 : Math.floor(selected / SIZE);
+    if (selected !== null || boards.enemy.shots[y*SIZE+x]) { x += dx; y += dy; }
+    while (x >= 0 && y >= 0 && x < SIZE && y < SIZE) {
+      const c = y*SIZE+x;
+      if (!boards.enemy.shots[c]) { aimAt(c); return; }
+      x += dx; y += dy;
+    }
+  }
+  function start() {
+    if (phase !== 'placement' || fleet.length !== FLEET.length) return;
+    transition('battle');
+    match = new Match(fleet); side = 'enemy'; started = performance.now();
+    message = 'Lượt của bạn · Chọn một ô trên bàn địch';
+    publishBoards(); render(); $('status').focus();
+  }
+  function fireEffect(target, event, next) {
+    const quick = reduced.matches;
+    audio.play('cannon'); scene?.fire(target, event);
+    turnTimer = setTimeout(() => {
+      publishBoards();
+      const verdict = event.state === MISS ? 'Trượt' : event.state === HIT ? 'Trúng tàu' : 'CHÌM!';
+      audio.play(event.state === MISS ? 'splash' : event.state === HIT ? 'hit' : 'sink');
+      message = `${target === 'enemy' ? 'Bạn' : 'Địch'} bắn ${label(event.cell)} · ${verdict}`;
+      history = [message, ...history].slice(0,4);
+      $('log').replaceChildren(...history.map(text => Object.assign(document.createElement('div'), {textContent:text})));
+      render();
+      turnTimer = setTimeout(next, quick ? 95 : 750);
+    }, quick ? 75 : 610);
+  }
+  function shoot() {
+    if (phase !== 'battle' || busy || side !== 'enemy' || selected === null) return;
+    const event = match.playerShot(selected);
+    if (!event) return;
+    busy = true; selected = null; message = 'Đạn của bạn đang bay…'; render();
+    fireEffect('enemy', event, () => {
+      if (match.winner) { finish(); return; }
+      if (view === 0 && compact.matches) selectBoard('own');
+      message = 'Địch đang ngắm…'; render();
+      turnTimer = setTimeout(() => {
+        const reply = match.computerShot();
+        fireEffect('own', reply, () => {
+          if (match.winner) { finish(); return; }
+          clearTimeout(mapTimer);
+          busy = false; side = 'enemy'; message = 'Lượt của bạn · Chọn một ô trên bàn địch'; render();
+        });
+      }, reduced.matches ? 90 : 850);
+    });
+  }
+  function finish() {
+    transition('result');
+    const won = match.winner === 'player', shots = boards.enemy.shots;
+    audio.play(won ? 'win' : 'loss');
+    const fired = shots.filter(Boolean).length, hits = shots.filter(mark => mark >= HIT).length;
+    const sec = Math.floor((performance.now()-started)/1000);
+    $('result-title').textContent = won ? 'Bạn đã đánh chìm cả hạm đội địch!' : 'Hạm đội của bạn đã chìm';
+    $('result-stats').textContent = `${fired} phát bắn · ${Math.round(100*hits/fired)}% trúng · ${Math.floor(sec/60)} phút ${sec%60} giây`;
+    $('result').dataset.winner = won ? 'player' : 'computer';
+    side = won ? 'enemy' : 'own'; render(); $('replay').focus();
+  }
+
+  $('play').onclick = $('replay').onclick = placement;
+  $('home').onclick = intro;
+  $('help').onclick = () => $('rules-dialog').showModal();
+  $('quality').onchange = renderScene;
+  $('mute').onclick = () => { audio.toggle(); render(); };
+  $('random').onclick = () => { fleet = randomFleet(); chosen = 0; vertical = fleet[0].vertical; message = 'Đã xếp ngẫu nhiên 6 tàu'; publishBoards(); render(); };
+  $('clear').onclick = () => { fleet = []; chosen = 0; vertical = false; message = 'Đã xoá toàn bộ vị trí tàu'; publishBoards(); render(); };
+  $('rotate').onclick = rotate;
+  $('start').onclick = start;
+  $('fire').onclick = shoot;
+  $('high').onclick = () => setView(0);
+  $('boat').onclick = () => setView(1);
+  for (const option of ['sun','rain','fog','storm']) $(option).onclick = () => { weather = option; render(); };
+  for (const name of ['enemy','own']) $(`tab-${name}`).onclick = () => selectBoard(name);
+  $('minimap').onclick = () => { selectBoard('own'); mapTimer = setTimeout(() => selectBoard('enemy'), 2000); };
+  $('review').onclick = () => { reviewing = reviewFleet = true; message = 'Xem lại hạm đội địch'; side = 'enemy'; publishBoards(); render(); $('back-result').focus(); };
+  $('back-result').onclick = () => { reviewing = reviewFleet = false; side = match.winner === 'player' ? 'enemy' : 'own'; publishBoards(); render(); $('review').focus(); };
+  const directions = { ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0] };
+  for (const [key, direction] of Object.entries(directions)) $(key).onclick = () => nudge(...direction);
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || $('rules-dialog').open) return;
+    const key = e.key.toLowerCase();
+    if (key === 'm' && !e.repeat) { audio.toggle(); render(); }
+    if (key === 'v' && !e.repeat) setView(1-view);
+    if (phase === 'placement' && key === 'r' && !e.repeat) rotate();
+    if (phase !== 'battle') return;
+    if (directions[e.key]) { e.preventDefault(); nudge(...directions[e.key]); }
+    if (['Enter',' '].includes(e.key) && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLElement && e.target.tagName === 'SUMMARY')) { e.preventDefault(); if (!e.repeat) shoot(); }
+  });
+  compact.addEventListener('change', render);
+  publishBoards(); render();
+  return {
+    attach(renderer) {
+      scene = renderer;
+      const { canvas } = scene;
+      canvas.addEventListener('pointerdown', e => {
+        if (phase !== 'placement' || e.button !== 0 || dragging) return;
+        const hit = cellAt(e);
+        if (hit?.side !== 'own') return;
+        const ship = fleet.find(ship => cells(ship).includes(hit.cell));
+        canvas.setPointerCapture(e.pointerId);
+        dragStart(e, ship?.id ?? null, ship ? cells(ship).indexOf(hit.cell) : 0);
+      });
+      canvas.addEventListener('pointermove', dragMove);
+      canvas.addEventListener('pointerup', dragEnd);
+      canvas.addEventListener('pointercancel', dragCancel);
+      canvas.addEventListener('dblclick', e => {
+        if (phase !== 'placement') return;
+        const hit = cellAt(e), ship = hit?.side === 'own' && fleet.find(ship => cells(ship).includes(hit.cell));
+        if (ship) { choose(ship.id); rotate(); }
+      });
+      render();
+    },
+    tap(x,y,touch) {
+      if (phase !== 'battle' || busy) return;
+      const hit = scene.cellAt(x,y,touch ? 8 : 0);
+      if (hit?.side === 'enemy') coordinate(hit.cell);
+    }
+  };
+}
+</script>
+<!-- bundle:end -->
 <!-- Three.js r160.1, embedded for offline use.
 The MIT License
 
@@ -43,17 +621,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script><script>
 'use strict';
 const $ = id => document.getElementById(id);
-function main(T){
+function main(T, game, rules){
  const scene=new T.Scene(), camera=new T.PerspectiveCamera(40,1,.1,240), renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  document.body.prepend(renderer.domElement); renderer.domElement.setAttribute('aria-label','Cảnh tàu hải tặc 3D');
  const v=(x,y,z)=>new T.Vector3(x,y,z), col=c=>new T.Color(c), TAU=Math.PI*2, smooth=(a,b,t)=>T.MathUtils.smoothstep(t,a,b);
  let seed=91837; const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- const uniforms={clock:{value:0},storm:{value:0},flash:{value:0}};
+ const uniforms={clock:{value:0},storm:{value:0},rainy:{value:0},mist:{value:0},flash:{value:0}};
  const light=new T.HemisphereLight(0xfff2cc,0x397f96,2.25); scene.add(light);
  const sun=new T.DirectionalLight(0xffdfad,3.0); sun.position.set(-8,12,7); scene.add(sun);
  scene.fog=new T.FogExp2(0x9de5ec,.018);
   const diffuse=new T.MeshStandardMaterial({vertexColors:true,roughness:.82,side:T.DoubleSide}), canvas=renderer.domElement;
   const sailMaterial=diffuse.clone();sailMaterial.transparent=true;sailMaterial.depthWrite=false;sailMaterial.forceSinglePass=true;
+  const wreckMaterial=new T.MeshStandardMaterial({color:0x282833,roughness:.95,side:T.DoubleSide});
  const batch=()=>{
   const parts=[];
   return {add(g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){
@@ -71,31 +650,67 @@ function main(T){
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+cols+1;indices.push(a,b,a+1,b,b+1,a+1);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(indices);g.computeVertexNormals();return g;
  }
- const sky=new T.Mesh(new T.SphereGeometry(140,24,12),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,vertexShader:`varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float storm,flash,clock;varying vec3 dir;
+ const sky=new T.Mesh(new T.SphereGeometry(140,24,12),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,vertexShader:`varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float storm,rainy,mist,flash;varying vec3 dir;
  void main(){vec3 d=normalize(dir);float y=max(0.,d.y);vec3 aim=normalize(vec3(-.55,.26,-.8));float disk=dot(d,aim);
  vec3 day=mix(vec3(.72,.95,.97),vec3(.15,.61,.88),pow(y,.43));day+=vec3(.62,.40,.13)*(pow(max(0.,disk),25.)*.52+smoothstep(.9983,.9992,disk));
  vec3 night=mix(vec3(.24,.34,.49),vec3(.028,.052,.15),pow(y,.43));night+=vec3(.40,.60,.83)*pow(max(0.,disk),65.)*.38;
+ day=mix(day,vec3(.51,.58,.65),rainy*.90);
+ day=mix(day,vec3(.78,.84,.86),mist*.91);
  gl_FragColor=vec4(mix(day,night,storm)+flash*.48,1.);}` }));sky.renderOrder=-2;scene.add(sky);
-  const ocean=new T.Mesh(new T.PlaneGeometry(280,280,64,64).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms,vertexShader:`uniform float clock,storm;varying vec3 world;
-  void main(){vec3 p=position;p.xz=sign(p.xz)*140.*pow(abs(p.xz)/140.,vec2(1.83));p.y+=(.09+.28*storm)*(.63*sin(p.x*.74+p.z*.48-clock*1.4)+.37*sin(p.z*1.3-p.x*.35+clock*1.1));world=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
- fragmentShader:`uniform float clock,storm,flash;varying vec3 world;
+  const ocean=new T.Mesh(new T.PlaneGeometry(280,280,64,64).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms,vertexShader:`uniform float clock,storm,rainy;varying vec3 world;
+  void main(){vec3 p=position;p.xz=sign(p.xz)*140.*pow(abs(p.xz)/140.,vec2(1.83));p.y+=(.09+.18*storm+.11*rainy)*(.63*sin(p.x*.74+p.z*.48-clock*1.4)+.37*sin(p.z*1.3-p.x*.35+clock*1.1));world=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+ fragmentShader:`uniform float clock,storm,rainy,mist,flash;varying vec3 world;
  void main(){vec2 p=world.xz;float a=sin(p.x*1.21+p.y*1.53+sin(p.y*.84-clock)*.72-clock*2.2);float b=sin(p.y*2.73-p.x*.96+sin(p.x*.82+clock*.68)*1.9+clock*1.2);
  float crest=smoothstep(.68,.96,.62*a+.38*b);float ripple=.5+.5*sin(p.y*4.4+p.x*.51+a*1.2-clock*1.7);float far=smoothstep(11.,63.,distance(cameraPosition,world));
  vec3 day=mix(vec3(.04,.46,.62),vec3(.10,.72,.76),.48+.22*a+ripple*.27);vec3 night=mix(vec3(.026,.086,.15),vec3(.075,.26,.37),.48+.22*a+ripple*.27);
  vec3 foam=mix(vec3(.72,1.,.97),vec3(.35,.68,.83),storm);vec3 water=mix(mix(day,night,storm),foam,crest*(.46+.22*storm));
-  vec3 fog=mix(vec3(.72,.95,.97),vec3(.24,.34,.49),storm);
+  vec3 fog=mix(mix(mix(vec3(.72,.95,.97),vec3(.51,.58,.65),rainy*.90),vec3(.78,.84,.86),mist*.91),vec3(.24,.34,.49),storm);
+  water=mix(water,vec3(.16,.32,.42),rainy*.60);
+  water=mix(water,vec3(.38,.63,.67),mist*.52);
+  far=max(far,mist*smoothstep(19.,46.,distance(cameraPosition,world)));
   gl_FragColor=vec4(mix(water+flash*.28,fog+flash*.48,far),1.);}` }));scene.add(ocean);
  const grid=[];for(let i=-4;i<=4;i++)grid.push(-4,.29,i,4,.29,i,i,.29,-4,i,.29,4);
- const gridGeo=new T.BufferGeometry();gridGeo.setAttribute('position',new T.Float32BufferAttribute(grid,3));scene.add(new T.LineSegments(gridGeo,new T.LineBasicMaterial({color:0xc6fcff,transparent:true,opacity:.71})));
- const pads=new T.InstancedMesh(new T.PlaneGeometry(.972,.972).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xb6fcff,transparent:true,opacity:.12,depthWrite:false}),32);
- const matrix=new T.Matrix4();let cell=0;for(let x=0;x<8;x++)for(let z=x%2;z<8;z+=2)pads.setMatrixAt(cell++,matrix.makeTranslation(x-3.5,.28,z-3.5));scene.add(pads);
-  const guide=new T.LineSegments(gridGeo,new T.LineBasicMaterial({color:0xe2faff,transparent:true,opacity:0,depthTest:false,depthWrite:false}));guide.renderOrder=4;scene.add(guide);
-  const svgNS='http://www.w3.org/2000/svg',axisRoot=$('axis-labels'),leaders=document.createElementNS(svgNS,'svg');
-  axisRoot.append(leaders);
-  const axes=Array.from({length:16},(_,i)=>{
-   const line=document.createElementNS(svgNS,'line'),span=document.createElement('span');
-   span.textContent=i<8?String.fromCharCode(65+i):String(i-7);axisRoot.append(span);leaders.append(line);return {span,line,x:0,y:0};
+ const gridGeo=new T.BufferGeometry();gridGeo.setAttribute('position',new T.Float32BufferAttribute(grid,3));
+ const gridMat=new T.LineBasicMaterial({color:0xc6fcff,transparent:true,opacity:.77,fog:false});
+ const padGeo=new T.PlaneGeometry(.972,.972).rotateX(-Math.PI/2);
+ const padMat=new T.MeshBasicMaterial({color:0xb6fcff,transparent:true,opacity:.142,depthWrite:false,fog:false});
+ const guideMat=new T.LineBasicMaterial({color:0xe2faff,transparent:true,opacity:0,depthTest:false,depthWrite:false});
+ const matrix=new T.Matrix4();
+ const svgNS='http://www.w3.org/2000/svg',axisRoot=$('axis-labels'),leaders=document.createElementNS(svgNS,'svg');
+ axisRoot.append(leaders);
+ function markerMaterial(kind,color){
+  return new T.ShaderMaterial({
+   transparent:true,depthWrite:false,depthTest:kind!==4&&kind!==2,uniforms:{...uniforms,kind:{value:kind},ink:{value:new T.Color(color)}},
+   vertexShader:`varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 p;uniform vec3 ink;uniform float kind,clock;
+   void main(){vec2 ap=abs(p);float d=length(p), box=max(ap.x,ap.y), a=atan(p.y,p.x);float opacity=1.;
+    if(kind==1.) opacity=max(1.-smoothstep(.09,.18,d),smoothstep(.34,.39,d)*(1.-smoothstep(.46,.54,d)));
+    else if(kind==2.){float flame=.54+.14*sin(a*6.+clock*4.);opacity=(1.-smoothstep(flame-.08,flame+.06,d))*(.88+.12*sin(clock*7.));}
+    else if(kind==3.){float dash=step(.28,fract(min(ap.x,ap.y)*5.));opacity=smoothstep(.74,.80,box)*(1.-smoothstep(.88,.94,box))*dash;}
+    else if(kind==4.){float dash=step(.29,fract(min(ap.x,ap.y)*4.));opacity=(.23+.13*sin(clock*5.))*(1.-smoothstep(.9,.96,box))+smoothstep(.77,.83,box)*(1.-smoothstep(.9,.96,box))*dash;}
+    else opacity=.55*(1.-smoothstep(.85,.96,box));
+    if(opacity<.015)discard;gl_FragColor=vec4(ink,opacity);}`
   });
+ }
+ const markerMat=[null,markerMaterial(1,0xffffff),markerMaterial(2,0xffa12e),markerMaterial(3,0xff433f),markerMaterial(4,0xffd537),markerMaterial(5,0x74ffd1),markerMaterial(5,0xff6262)];
+ function makeBoard(name){
+  const group=new T.Group(), models=new Map(), axes=[], guide=new T.LineSegments(gridGeo,guideMat);
+  const pads=new T.InstancedMesh(padGeo,padMat,32);
+  let i=0;for(let x=0;x<8;x++)for(let z=x%2;z<8;z+=2)pads.setMatrixAt(i++,matrix.makeTranslation(x-3.5,.28,z-3.5));
+  guide.renderOrder=4;group.add(new T.LineSegments(gridGeo,gridMat),pads,guide);
+  for(let i=0;i<16;i++){
+   const line=document.createElementNS(svgNS,'line'),span=document.createElement('span');
+   span.textContent=i<8?String.fromCharCode(65+i):String(i-7);axisRoot.append(span);leaders.append(line);axes.push({span,line,x:0,y:0});
+  }
+  const nameTag=document.createElement('span');nameTag.className='board-name';nameTag.textContent=name==='own'?'BÀN CỦA TÔI':'BÀN ĐỊCH';axisRoot.append(nameTag);
+  const markers=markerMat.slice(1).map((material,i)=>{
+   const mesh=new T.InstancedMesh(padGeo,material,i<3?64:i===3?1:4);
+   mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=i===3?7:3;group.add(mesh);return mesh;
+  });
+  scene.add(group);
+  return { name,group,models,axes,nameTag,markers,guide,display:null };
+ }
+ const own=makeBoard('own'), enemy=makeBoard('enemy'), tables=[own,enemy];
  const foamMat=new T.MeshBasicMaterial({color:0xd5fff6,transparent:true,opacity:.58,depthWrite:false,side:T.DoubleSide});
  const seam=(span,height,radius)=>surface(18,1,(u,w)=>{const a=u*TAU,r=radius+(w-.5)*height*(.55+.45*Math.sin(a*3)**2);return [Math.cos(a)*r,.12,Math.sin(a)*r*span];});
   const wakeMaterial=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,vertexShader:`varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 p;uniform float clock,storm;
@@ -110,7 +725,7 @@ function main(T){
  const oval=(r,n=10,m=6)=>new T.SphereGeometry(r,n,m);
  function beam(b,a,z,r,color){const delta=z.clone().sub(a),mid=a.clone().addScaledVector(delta,.5);const e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(v(0,1,0),delta.clone().normalize()),'ZYX');b.add(cylinder(r,r,delta.length(),6),color,mid.x,mid.y,mid.z,e.x,e.y,e.z);}
  const palette={dark:0x352021,edge:0x63361e,plank:0x9d512d,gold:0xffb54f,deck:0xd78b4a,iron:0x273645,rope:0xddaa75};
- function ship(x,z,len,tint){
+ function ship(group,len,tint){
   const body=new T.Group(),rig=new T.Group(), b=batch(), cloth=batch(), L=len*.46,W=.40+len*.043;
   const width=u=>W*Math.pow(Math.max(.001,Math.sin(Math.PI*u)),.58)*(1.13-.29*u);
   const rim=u=>.52+.22*Math.pow(Math.abs(u*2-1),2)+.14*(1-u)**4;
@@ -148,13 +763,16 @@ function main(T){
   cloth.add(surface(10,4,flag),0x141929);
   const skull=flag(.54,.40);cloth.add(oval(.052,10,6),0xffe6bd,...skull,0,0,0,1,1,.25);
   for(const sign of [-1,1]){cloth.add(oval(.014,6,4),0x151929,skull[0]+sign*.022,skull[1]+.008,skull[2]+.013);for(const angle of [-.48,.48])cloth.add(new T.BoxGeometry(.12,.011,.013),0xffe6bd,skull[0],skull[1]-.061,skull[2]+sign*.008,0,0,angle);}
-   rig.add(cloth.mesh(sailMaterial));body.add(b.mesh(),rig);body.position.set(x,0,z);
+   const sails=cloth.mesh(sailMaterial), hullMesh=b.mesh();
+   rig.add(sails);body.add(hullMesh,rig);
    // Keep yardarms, guns and bowsprits inside the grid footprint, not just the hull.
-   body.scale.set(.51,.72,.72);scene.add(body);
-   const wake=new T.Mesh(new T.PlaneGeometry(W*2.9,L*2.3).rotateX(-Math.PI/2),wakeMaterial);wake.position.set(x,.30,z+L*.68);scene.add(wake);
-  return {body,rig,wake,x,z};
+   body.scale.set(.51,.72,.72);group.add(body);
+   const wake=new T.Mesh(new T.PlaneGeometry(W*2.9,L*2.3).rotateX(-Math.PI/2),wakeMaterial);
+   const skullTag=document.createElement('span');skullTag.textContent='☠';axisRoot.append(skullTag);
+   skullTag.hidden=true;group.add(wake);
+  return {body,rig,wake,sails,hullMesh,skullTag,sunkAt:null};
  }
- const fleet=[ship(-2.5,1,2,0xc55352),ship(.5,-1.7,3,0x328b8c),ship(2.5,.75,4,0x985fbd)];
+ const colors=[0xe63946,0xf4a261,0x2a9d8f,0x457b9d,0xe9c46a,0x8d5fd3];
  const island=batch(),reef=batch(),breakers=batch();
  function coast(x,z,rx,rz,height,rotation,palms){
   const phase=rand()*TAU,cr=Math.cos(rotation),sr=Math.sin(rotation);
@@ -225,32 +843,35 @@ function main(T){
  const blast=particles(46),smoke=particles(24);smoke.uniforms.kind.value=2;smoke.mesh.renderOrder=5;blast.mesh.renderOrder=6;
  const ring=new T.Mesh(seam(1,.11,1),foamMat.clone());ring.visible=false;scene.add(ring);
  const sparks=Array.from({length:46},()=>[rand()*TAU,rand(),rand(),rand()]);
- const listener=matchMedia('(prefers-reduced-motion: reduce)');let shot=null,sunk=0,view=0,weather=0,storm=0,time=0,last=0,reportAt=0,frames=0,elapsed=0,peakCalls=0,peakTriangles=0;
- const end=v(0,0,0),start=v(-2.15,.48,1),look=v(0,.54,0),dayFog=col(0xa1e9f0),nightFog=col(0x435a79),target=fleet[2];
- const presets=[{yaw:.13,pitch:1.05,zoom:1.12},{yaw:.39,pitch:.29,zoom:1.10}];
- const orbit={...presets[0]},goal={...orbit}, clamp=T.MathUtils.clamp;
- const points=new Map(),threshold=6;let anchorX=0,anchorY=0,pinch=0,dragged=false,blockClick=false;
- const forward=v(0,0,0),right=v(0,0,0),up=v(0,0,0),axis=v(0,0,0),north=v(0,1,0),corners=[];
- for(const x of [-4.65,4.65])for(const z of [-4.65,4.65])for(const y of [.29,2.65])corners.push(v(x,y-look.y,z));
- let cameraDirty=true,distance=0;
- const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
- function pressed(a,b,on){$(a).setAttribute('aria-pressed',String(!on));$(b).setAttribute('aria-pressed',String(!!on));}
- function setView(n){
-  view=n;
-  $('high').setAttribute('aria-pressed',String(n===0));$('boat').setAttribute('aria-pressed',String(n===1));
-  if(n!==null){const p=presets[n];orbit.yaw=wrap(orbit.yaw);Object.assign(goal,p);goal.yaw=orbit.yaw+wrap(p.yaw-orbit.yaw);}
+ const listener=matchMedia('(prefers-reduced-motion: reduce)'), reduce=()=>listener.matches;
+ const compact=matchMedia('(max-width: 760px)'), clamp=T.MathUtils.clamp;
+ let shot=null, firework=false, time=0, last=0, reportAt=-Infinity, frames=0, elapsed=0, slow=0, quality=0, qualityMode='auto', frame=0;
+ const end=v(0,0,0),start=v(0,0,0),look=v(0,.54,0),dayFog=col(0xa1e9f0),nightFog=col(0x435a79),grayFog=col(0x98aebc),mistFog=col(0xc3d0d3);
+ const presets=[{yaw:.13,pitch:1.05,zoom:1},{yaw:.39,pitch:.29,zoom:1.04}];
+ const orbit={...presets[0]},goal={...orbit}, wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+ const points=new Map(),threshold=6;
+ let anchorX=0,anchorY=0,pinch=0,dragged=false,cameraDirty=true,distance=0,freeOrbit=false;
+ let phase, view, focusSide, weather, free, selection, ghostState, aiming, aimUntil=0;
+ const forward=v(0,0,0),right=v(0,0,0),up=v(0,0,0),axis=v(0,0,0),north=v(0,1,0),corners=Array.from({length:8},()=>v(0,0,0));
+ const ray=new T.Raycaster(), ndc=new T.Vector2(), plane=new T.Plane(north,-.29), point=v(0,0,0);
+ function preset(n, block=true){
+  freeOrbit=false;
+  const p=presets[n];orbit.yaw=wrap(orbit.yaw);Object.assign(goal,p);goal.yaw=orbit.yaw+wrap(p.yaw-orbit.yaw);
+  if(compact.matches){
+   goal.pitch=n===0?1.31:aiming?.95:.49;
+   goal.yaw=orbit.yaw+wrap((n===0?.035:aiming?.16:.39)-orbit.yaw);
+  }
+  if(block)aimUntil=performance.now()+(reduce()?0:630);
+  cameraDirty=true;
  }
  function beginFree(){
-  if(view!==null){Object.assign(goal,orbit);setView(null);}
+  if(!freeOrbit){Object.assign(goal,orbit);freeOrbit=true;}
  }
- function zoomBy(factor){beginFree();goal.zoom=clamp(goal.zoom*factor,1,2.2);}
+ function zoomBy(factor){beginFree();goal.zoom=clamp(goal.zoom*factor,.74,2.2);}
  function pinchDistance(){const [a,b]=points.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));}
- function markDrag(){dragged=blockClick=true;canvas.classList.add('dragging');}
- // Capture keeps a drag that ends over a button in the scene. Only its synthesized click is blocked.
- addEventListener('pointerdown',()=>{if(!points.size)blockClick=false;},{capture:true});
- addEventListener('click',e=>{if(blockClick&&e.detail!==0){blockClick=false;e.preventDefault();e.stopImmediatePropagation();}},{capture:true});
+ function markDrag(){dragged=true;canvas.classList.add('dragging');}
  canvas.addEventListener('pointerdown',e=>{
-  if(e.button!==0||points.size>=2)return;
+  if(!free||e.button!==0||points.size>=2)return;
   canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(points.size===1){anchorX=e.clientX;anchorY=e.clientY;dragged=false;}
   else {pinch=pinchDistance();markDrag();}
@@ -265,36 +886,135 @@ function main(T){
  });
  function endPointer(e){
   if(!points.delete(e.pointerId))return;
-  if(!points.size)canvas.classList.remove('dragging');
+  if(!points.size){
+   canvas.classList.remove('dragging');
+   if(!dragged&&e.type==='pointerup'&&Math.hypot(e.clientX-anchorX,e.clientY-anchorY)<threshold&&performance.now()>=aimUntil)
+    game.tap(e.clientX,e.clientY,e.pointerType==='touch');
+  }
  }
  canvas.addEventListener('pointerup',endPointer);
  canvas.addEventListener('pointercancel',endPointer);
  canvas.addEventListener('lostpointercapture',endPointer);
  canvas.addEventListener('wheel',e=>{
-  if(!e.deltaY)return;e.preventDefault();
+  if(!free||!e.deltaY)return;
+  e.preventDefault();
   const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
   zoomBy(Math.exp(clamp(pixels,-500,500)*.00165));
  },{passive:false});
- function setWeather(n){weather=n;pressed('sun','storm',n);}
- $('high').onclick=()=>setView(0);$('boat').onclick=()=>setView(1);$('sun').onclick=()=>setWeather(0);$('storm').onclick=()=>setWeather(1);
- function lock(active){$('hit').disabled=$('miss').disabled=active;}
- function label(text){$('status').textContent=text;}
+ function cellAt(px,py,snap=0){
+  ndc.set(px/innerWidth*2-1,1-py/innerHeight*2);ray.setFromCamera(ndc,camera);
+  if(!ray.ray.intersectPlane(plane,point))return null;
+  for(const table of tables){
+   if(!table.group.visible)continue;
+   const x=point.x-table.group.position.x+4,z=point.z+4;
+   if(x>=0&&x<8&&z>=0&&z<8)return { side:table.name,cell:Math.floor(z)*8+Math.floor(x) };
+   if(snap){
+    const xx=clamp(x,0,7.999),zz=clamp(z,0,7.999);
+    axis.set(xx-4+table.group.position.x,.29,zz-4).project(camera);
+    if(Math.hypot(px-(axis.x+1)*innerWidth/2,py-(1-axis.y)*innerHeight/2)<=snap)
+     return {side:table.name,cell:Math.floor(zz)*8+Math.floor(xx)};
+   }
+  }
+  return null;
+ }
  function badge(text){$('badge').textContent=text;$('badge').hidden=!text;}
-  function clear(){shot=null;sunk=0;ball.visible=smoke.mesh.visible=blast.mesh.visible=ring.visible=false;lock(false);badge('');label('Hạm đội mẫu · 2 / 3 / 4 ô');}
- function fire(hit){if(shot)return;if(hit)sunk=0;end.set(hit?target.x:1.5,hit?.51:.16,hit?target.z:2.5);shot={hit,age:0};label('Đạn đang bay…');badge('');lock(true);}
- $('reset').onclick=clear;$('miss').onclick=()=>fire(false);$('hit').onclick=()=>fire(true);
-  addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='v')setView(view===0?1:0);});
- renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('error').hidden=false;});
- renderer.domElement.addEventListener('webglcontextrestored',()=>{$('error').hidden=true;});
-  function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<=650?1.25:1.65));renderer.setSize(innerWidth,innerHeight,false);rainGeo.setDrawRange(0,(innerWidth<=650?220:480)*2);cameraDirty=true;}
+ function reset(){
+  shot=null;firework=false;ball.visible=smoke.mesh.visible=blast.mesh.visible=ring.visible=false;badge('');
+ }
+ function fire(side,event){
+  const offset=side==='own'?own.group.position.x:enemy.group.position.x;
+  const hit=event.state!==rules.MISS;
+  start.set(offset+(side==='own'?6:-6),.48,3);
+  end.set(offset+event.cell%8-3.5,hit?.55:.18,Math.floor(event.cell/8)-3.5);
+  shot={hit,age:0,state:event.state};badge('');
+  smoke.mesh.visible=blast.mesh.visible=ring.visible=false;
+ }
+ function destroyModel(table, id, model){
+  table.group.remove(model.body,model.wake);model.skullTag.remove();model.hullMesh.geometry.dispose();
+  model.sails.geometry.dispose();model.wake.geometry.dispose();table.models.delete(id);
+ }
+ function setMarker(mesh,cell,height){
+  mesh.setMatrixAt(mesh.count++,matrix.makeTranslation(cell%8-3.5,height,Math.floor(cell/8)-3.5));
+ }
+ function drawMarkers(table){
+  const {markers,display,name}=table;
+  for(const mesh of markers)mesh.count=0;
+  for(const [cell,mark] of display.shots.entries())if(mark)setMarker(markers[mark-1],cell,.38);
+  if(name==='enemy'&&selection!==null)setMarker(markers[3],selection,.40);
+  if(name==='own'&&ghostState){
+   const {x,y,id,vertical,valid}=ghostState;
+   for(let i=0;i<rules.FLEET[id];i++){
+    const cx=x+(vertical?0:i),cy=y+(vertical?i:0);
+    if(cx>=0&&cx<8&&cy>=0&&cy<8)setMarker(markers[valid?4:5],cy*8+cx,.39);
+   }
+  }
+  for(const mesh of markers)if(mesh.count)mesh.instanceMatrix.needsUpdate=true;
+ }
+ function syncBoard(table,display){
+  for(const [id,model] of table.models)if(!display.ships.some(ship=>ship.id===id))destroyModel(table,id,model);
+  for(const spec of display.ships){
+   const {id,x,y,vertical,sunk}=spec,len=rules.FLEET[id];
+   let model=table.models.get(id);
+   if(!model){model=ship(table.group,len,colors[id]);table.models.set(id,model);}
+   const half=(len-1)/2, cx=x-3.5+(vertical?0:half), cz=y-3.5+(vertical?half:0);
+   model.body.position.x=cx;model.body.position.z=cz;
+   model.body.rotation.order='YXZ';model.body.rotation.y=vertical?0:Math.PI*.5;
+   model.wake.position.set(cx+(vertical?0:len*.29),.30,cz+(vertical?len*.29:0));model.wake.rotation.y=vertical?0:Math.PI*.5;
+   if(sunk){model.sunkAt??=time;model.hullMesh.material=model.sails.material=wreckMaterial;}
+   else {model.sunkAt=null;model.hullMesh.material=diffuse;model.sails.material=sailMaterial;model.skullTag.hidden=true;}
+  }
+  table.display=display;
+ }
+ function layout(){
+  const inPlay=phase==='battle'||phase==='result';
+  const dual=phase==='battle'&&!compact.matches&&view===0;
+  own.group.position.x=inPlay?-4.9:0;enemy.group.position.x=4.9;
+  own.group.visible=dual||focusSide==='own';enemy.group.visible=inPlay&&(dual||focusSide==='enemy');
+  const target=dual?0:focusSide==='own'?own.group.position.x:enemy.group.position.x;
+  cameraDirty=true;
+  return target;
+ }
+ let lookGoal=0;
+ function update(state){
+  const changed=phase!==state.phase||view!==state.view||focusSide!==state.side;
+  const phaseChanged=phase!==state.phase, viewChanged=view!==state.view, aimChanged=aiming!==state.aiming;
+  const previousSelection=selection, previousGhost=ghostState;
+  ({phase,view,side:focusSide,weather,free,selected:selection,ghost:ghostState,aiming}=state);
+  if(qualityMode!==state.quality){
+   qualityMode=state.quality;quality=qualityMode==='low'?2:0;slow=0;resize();
+  }
+  canvas.classList.toggle('locked',!free);
+  if(changed){
+   lookGoal=layout();
+   if(phaseChanged||viewChanged)preset(view,!phaseChanged);
+   if(phaseChanged)look.x=lookGoal;
+   if(phase==='result'&&!state.reviewing&&state.boards.enemy.remaining===0)firework=true;
+  }
+  if(aimChanged&&compact.matches&&view===1&&!freeOrbit)preset(view,aiming);
+  for(const table of tables){
+   const board=state.boards[table.name], updated=board!==table.display;
+   if(updated)syncBoard(table,board);
+   if(updated||previousSelection!==selection||previousGhost!==ghostState)drawMarkers(table);
+  }
+  canvas.dataset.enemyModels=enemy.models.size;canvas.dataset.ownModels=own.models.size;
+ }
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('error').hidden=false;$('coord').open=true;});
+ canvas.addEventListener('webglcontextrestored',()=>{$('error').hidden=true;});
+ function resize(){
+  camera.aspect=innerWidth/innerHeight;
+  const dpr=quality===2?1:quality===1?1.15:compact.matches?1.4:1.65;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,dpr));renderer.setSize(innerWidth,innerHeight,false);
+  rainGeo.setDrawRange(0,(quality===2?0:compact.matches?220:480)*(quality===1?1:2));
+  if(phase){lookGoal=layout();if(!freeOrbit)preset(view,false);}
+  cameraDirty=true;
+ }
  addEventListener('resize',resize);resize();
  function effects(dt){
   if(!shot)return;
-  shot.age+=dt;const age=shot.age,impact=age-.76,hit=shot.hit;
+  shot.age+=dt;const age=shot.age,flight=reduce()?.075:.61,impact=age-flight,hit=shot.hit;
   ball.visible=impact<0;
-  if(ball.visible){const q=Math.min(1,age/.76);ball.position.lerpVectors(start,end,q);ball.position.y+=Math.sin(q*Math.PI)*2.25;return;}
-  if(!shot.impacted){shot.impacted=true;label(hit?'Trúng tàu 4 ô':'Trượt · Đạn rơi xuống biển');badge(hit?'TRÚNG!':'TRƯỢT');ring.position.copy(end);ring.position.y=.33;}
-  if(hit){sunk=smooth(.19,1.76,impact);if(impact>1.15&&impact-dt<=1.15){badge('CHÌM!');label('Tàu 4 ô đã chìm');}}
+  if(ball.visible){const q=Math.min(1,age/flight);ball.position.lerpVectors(start,end,q);ball.position.y+=Math.sin(q*Math.PI)*(reduce()?.1:2.25);return;}
+  if(!shot.impacted){shot.impacted=true;badge(shot.state===rules.SUNK?'CHÌM!':hit?'TRÚNG!':'TRƯỢT');ring.position.copy(end);ring.position.y=.33;}
   const duration=hit?1.27:.73;
    blast.mesh.visible=impact<duration;ring.visible=impact<1.05;smoke.mesh.visible=hit&&impact<2.36;
    if(ring.visible){const w=.16+impact*(hit?1.82:1.3);ring.scale.set(w,1,w);ring.material.opacity=.85*(1-impact/1.05);}
@@ -316,69 +1036,124 @@ function main(T){
      smoke.data.setXYZ(i,.47+k*.95+r*.44,w,smooth(0,.26,k)*(1-smooth(1.03,2.36,impact)));
     }smoke.pos.needsUpdate=smoke.data.needsUpdate=true;
    }
-  if(impact>(hit?2.38:1.07)){shot=null;badge('');lock(false);}
+  if(impact>(hit?2.38:1.07)){shot=null;badge('');}
  }
- const reduce=()=>listener.matches;
+ function screen(position,node,dy=0){
+  position.project(camera);
+  node.style.transform=`translate(${(position.x+1)*innerWidth/2-9}px,${(1-position.y)*innerHeight/2-9+dy}px)`;
+ }
  function updateCamera(){
-   const {yaw,pitch,zoom}=orbit,cp=Math.cos(pitch),phone=camera.aspect<.85;
+   const {yaw,pitch,zoom}=orbit,cp=Math.cos(pitch),phone=compact.matches;
    forward.set(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp);
    right.crossVectors(north,forward).normalize();up.crossVectors(forward,right);
-   // Fit the label perimeter and the masts using camera-space depth, not just a top-down diameter.
-   const baseTan=Math.tan(Math.PI/9)*Math.max(1,.90/camera.aspect);
-   const marginX=(phone?.85:.90)*camera.aspect,marginY=phone?.64:.79;
+   const visible=tables.filter(table=>table.group.visible), low=visible[0].group.position.x-4.32-look.x, high=visible.at(-1).group.position.x+4.32-look.x;
+   let i=0;for(const x of [low,high])for(const z of [-4.30,4.30])for(const y of [.29,1.84])corners[i++].set(x,y-look.y,z);
+   const baseTan=Math.tan(Math.PI/9)*Math.max(1,.76/camera.aspect);
+   const marginX=(phone?.97:phase==='placement'?.82:.93)*camera.aspect,marginY=phone?.56:.81;
    let near=8.3;
    for(const corner of corners)near=Math.max(near,corner.dot(forward)+Math.max(Math.abs(corner.dot(right))/marginX,Math.abs(corner.dot(up))/marginY)/baseTan);
-   // Dolly in open water; optical zoom takes over before the camera reaches backdrop geometry.
-   const idealDistance=near*zoom;distance=Math.min(21,idealDistance);
-   let lens=baseTan*idealDistance/distance;
-   if(distance<idealDistance)for(const corner of corners)lens=Math.max(lens,Math.max(Math.abs(corner.dot(right))/marginX,Math.abs(corner.dot(up))/marginY)/(distance-corner.dot(forward)));
+   const idealDistance=near*zoom;distance=Math.min(26,idealDistance);
+   const lens=baseTan*idealDistance/distance;
+   const shift=phone?(phase==='placement'?innerHeight*.035:phase==='battle'?-innerHeight*.01:0):0;
+   camera.setViewOffset(innerWidth,innerHeight,0,shift,innerWidth,innerHeight);
    camera.fov=2*Math.atan(lens)*180/Math.PI;camera.updateProjectionMatrix();
    blast.uniforms.pixels.value=smoke.uniforms.pixels.value=canvas.height/(2*lens);
    camera.position.copy(look).addScaledVector(forward,distance);camera.lookAt(look);camera.updateMatrixWorld();
-   const edgeX=forward.x<0?-4.46:4.46,edgeZ=forward.z<0?-4.46:4.46;
-   for(let i=0;i<axes.length;i++){
-    if(i<8)axis.set(i-3.5,.31,edgeZ);else axis.set(edgeX,.31,i-11.5);
-    axis.project(camera);
-    const px=(axis.x+1)*innerWidth/2,py=(1-axis.y)*innerHeight/2;
-    let x=px,y=py;
-    // Shallow angles compress one axis: stagger only the colliding labels and tether them to their cells.
-    placement: for(let r=0;r<=6;r++)for(let step=0;step<(r?16:1);step++){
-     const a=step*TAU/16+Math.atan2(py-innerHeight*.5,px-innerWidth*.5);
-     const tx=px+Math.cos(a)*r*13,ty=py+Math.sin(a)*r*13;
-     if(tx<10||ty<10||tx>innerWidth-10||ty>innerHeight-10)continue;
-     let j=0;
-     while(j<i&&(Math.abs(tx-axes[j].x)>=19||Math.abs(ty-axes[j].y)>=19))j++;
-     if(j===i){x=tx;y=ty;break placement;}
+   const edgeX=forward.x<0?-4.44:4.44,edgeZ=forward.z<0?-4.44:4.44;
+   for(const {group,axes,nameTag,guide} of tables){
+    nameTag.hidden=!group.visible||phase==='intro';
+    if(!nameTag.hidden) screen(axis.set(group.position.x-1.05,.31,-edgeZ),nameTag,-22);
+    for(const [i,label] of axes.entries()){
+     label.span.hidden=label.line.hidden=!group.visible;
+     if(!group.visible){label.line.style.display='none';continue;}
+     if(i<8)axis.set(group.position.x+i-3.5,.31,edgeZ);else axis.set(group.position.x+edgeX,.31,i-11.5);
+     axis.project(camera);
+     const px=(axis.x+1)*innerWidth/2,py=(1-axis.y)*innerHeight/2;let x=px,y=py;
+     // Stagger compressed labels only when needed and tether them to the board.
+     placement: for(let r=0;r<=4;r++)for(let step=0;step<(r?12:1);step++){
+      const a=step*TAU/12+Math.atan2(py-innerHeight/2,px-innerWidth/2);
+      const tx=px+Math.cos(a)*r*12,ty=py+Math.sin(a)*r*12;
+      if(tx<10||ty<10||tx>innerWidth-10||ty>innerHeight-10)continue;
+      let j=0;
+      while(j<i&&(Math.abs(tx-axes[j].x)>=18||Math.abs(ty-axes[j].y)>=18))j++;
+      if(j===i){x=tx;y=ty;break placement;}
+     }
+     label.x=x;label.y=y;label.span.style.transform=`translate(${x-9}px,${y-9}px)`;
+     label.line.style.display=x===px&&y===py?'none':'';
+     if(x!==px||y!==py){label.line.setAttribute('x1',px);label.line.setAttribute('y1',py);label.line.setAttribute('x2',x);label.line.setAttribute('y2',y);}
     }
-    const label=axes[i];label.x=x;label.y=y;
-    label.span.style.transform=`translate(${x-9}px,${y-9}px)`;
-    label.line.style.display=x===px&&y===py?'none':'';
-    if(x!==px||y!==py){label.line.setAttribute('x1',px);label.line.setAttribute('y1',py);label.line.setAttribute('x2',x);label.line.setAttribute('y2',y);}
+    guide.visible=group.visible&&pitch>.60;
    }
-   const tactical=smooth(.59,1.00,pitch);guide.visible=tactical>.01;guide.material.opacity=tactical*.52;sailMaterial.opacity=1-tactical*.65;
+   const tactical=smooth(.59,1.0,pitch);guideMat.opacity=tactical*.52;sailMaterial.opacity=1-tactical*.57;
  }
  function animate(now){
-  requestAnimationFrame(animate);
-  const real=last?(now-last)/1000:0;last=now;const dt=Math.min(.07,real);time+=dt;const motion=reduce()?time*.35:time;
-  const ease=reduce()?1:1-Math.exp(-dt*(view===null?17:8));
+  frame=requestAnimationFrame(animate);
+  const real=last?(now-last)/1000:0;last=now;const dt=Math.min(.07,real);time+=dt;const motion=reduce()?time*.28:time;
+  const ease=reduce()?1:1-Math.exp(-dt*(freeOrbit?17:9));
   for(const key in orbit)if(orbit[key]!==goal[key]){
-   const delta=goal[key]-orbit[key];orbit[key]=Math.abs(delta)<.0001?goal[key]:orbit[key]+delta*ease;cameraDirty=true;
+   const delta=goal[key]-orbit[key];orbit[key]=Math.abs(delta)<.0006?goal[key]:orbit[key]+delta*ease;cameraDirty=true;
   }
-  storm=reduce()?weather:storm+(weather-storm)*(1-Math.exp(-dt*3.7));
+  if(look.x!==lookGoal){const delta=lookGoal-look.x;look.x=Math.abs(delta)<.002?lookGoal:look.x+delta*ease;cameraDirty=true;}
+  const we=reduce()?1:1-Math.exp(-dt*3.4);
+  for(const [key,target] of [['storm','storm'],['rainy','rain'],['mist','fog']]){
+   const u=uniforms[key];u.value+=(Number(weather===target)-u.value)*we;
+  }
   if(cameraDirty){updateCamera();cameraDirty=false;}
-  const {yaw,pitch,zoom}=orbit,lightning=time%12.8,flash=reduce()?0:storm*Math.max(0,1-Math.abs(lightning-11.8)*12)*.82;
-  uniforms.clock.value=motion;uniforms.storm.value=storm;uniforms.flash.value=flash;
-  sky.position.copy(camera.position);sun.intensity=3.0-storm*1.65+flash*4;light.intensity=2.20-storm*.93;sun.color.setRGB(1,.84+storm*.08,.63+storm*.37);scene.fog.color.copy(dayFog).lerp(nightFog,storm);
-  cloudMat.color.setRGB(1-storm*.86,.94-storm*.75,.87-storm*.57);clouds.position.x=Math.sin(motion*.048)*3.0;
-  rain.visible=storm>.02&&!reduce();rainMat.opacity=storm*.34;if(rain.visible){for(let i=0;i<rainGeo.drawRange.count/2;i++){const [x,y,z]=drops[i],a=i*6;const h=(y-motion*(7+i%4)%13+13)%13;const drift=(x-motion*.82%22+33)%22-11;nearRain[a]=drift;nearRain[a+1]=h;nearRain[a+2]=z;nearRain[a+3]=drift+.15;nearRain[a+4]=h+.55;nearRain[a+5]=z-.09;}rainPos.needsUpdate=true;}
+  const {yaw,pitch,zoom}=orbit,{value:storm}=uniforms.storm,{value:rainy}=uniforms.rainy,{value:mist}=uniforms.mist;
+  const lightning=time%16.8,flash=reduce()?0:storm*Math.max(0,1-Math.abs(lightning-15.3)*12)*.82;
+  uniforms.clock.value=motion;uniforms.flash.value=flash;
+  sky.position.copy(camera.position);
+  sun.intensity=3.0-storm*1.65-rainy*1.7-mist*1.0+flash*4;light.intensity=2.20-storm*.93-rainy*.32;
+  sun.color.setRGB(1,.84+storm*.08,.63+storm*.37);
+  scene.fog.color.copy(dayFog).lerp(grayFog,rainy).lerp(mistFog,mist).lerp(nightFog,storm);
+  scene.fog.density=.017+.032*mist;
+  gridMat.opacity=.75+.2*storm;
+  cloudMat.color.setRGB(1-storm*.86-rainy*.38,.94-storm*.75-rainy*.35,.87-storm*.57-rainy*.27);clouds.position.x=Math.sin(motion*.048)*3.0;
+  rain.visible=(storm+rainy)>.02&&quality<2&&!reduce();rainMat.opacity=storm*.34+rainy*.23;
+  if(rain.visible){
+   for(let i=0;i<rainGeo.drawRange.count/2;i++){const [x,y,z]=drops[i],a=i*6;const h=(y-motion*(7+i%4)%13+13)%13;const drift=(x-motion*.82%22+33)%22-11;nearRain[a]=drift;nearRain[a+1]=h;nearRain[a+2]=z;nearRain[a+3]=drift+.15;nearRain[a+4]=h+.55;nearRain[a+5]=z-.09;}
+   rainPos.needsUpdate=true;
+  }
   effects(dt);
-  fleet.forEach(({body,rig,wake},i)=>{const depth=i===2?sunk:0,phase=motion*1.55+i*1.8;body.position.y=(.09+.16*storm)*Math.sin(phase)-depth*2.9;body.rotation.z=Math.cos(phase)*(.037+.066*storm)-depth*.94;body.rotation.x=.035*Math.sin(phase*.87)+depth*.29;body.visible=depth<.999;rig.scale.z=1+.12*Math.sin(phase*1.8);wake.visible=depth<.47;wake.scale.setScalar((1+.035*Math.sin(phase))*(1-depth));});
+  if(firework&&!reduce()&&phase==='result'&&!free){
+   const f=time%1.4;
+   blast.mesh.visible=f<1.05;blast.uniforms.kind.value=1;blast.uniforms.age.value=f;
+   for(let i=0;i<46;i++){
+    const [a,u,w,r]=sparks[i], k=f*(1.2+w*2.5);
+    blast.pos.setXYZ(i,look.x+Math.cos(a)*k,3.1+Math.sin(a)*k+.6*u-f*f*.9,-3+(r-.5)*k);
+    blast.data.setXYZ(i,.21+w*.21,u,1-smooth(.25,1.05,f));
+   }
+   blast.pos.needsUpdate=blast.data.needsUpdate=true;
+  }else if(firework){blast.mesh.visible=false;firework=false;}
+  for(const {group,models} of tables)for(const [id,model] of models){
+   const {body,rig,wake,sunkAt,skullTag}=model, depth=sunkAt===null?0:reduce()?1:smooth(0,1.2,time-sunkAt);
+   if(group.visible){
+    const ripple=motion*1.55+id*1.8;
+    body.position.y=(.09+.12*storm)*Math.sin(ripple)*(1-depth)-depth*.24;
+    body.rotation.z=Math.cos(ripple)*(.037+.055*storm)*(1-depth)-depth*.26;
+    body.rotation.x=.035*Math.sin(ripple*.87)+depth*.10;
+    rig.scale.z=1+.08*Math.sin(ripple*1.8);wake.visible=depth<.25;
+    wake.scale.setScalar(1+.035*Math.sin(ripple));
+   }
+   skullTag.hidden=!group.visible||sunkAt===null;
+   if(!skullTag.hidden)screen(axis.set(body.position.x+group.position.x,.55,body.position.z),skullTag);
+  }
   renderer.render(scene,camera);
-  const {calls,triangles}=renderer.info.render;peakCalls=Math.max(peakCalls,calls);peakTriangles=Math.max(peakTriangles,triangles);
   if(real>0&&real<.35){frames++;elapsed+=real;}
-   if(now-reportAt>=500||!reportAt){reportAt=now;const fps=elapsed?Math.round(frames/elapsed):0;$('stats').textContent=`${calls} lượt vẽ · ${triangles.toLocaleString('vi-VN')} tam giác`;canvas.dataset.metrics=JSON.stringify({calls,triangles,peakCalls,peakTriangles,fps,view,yaw,pitch,zoom,distance,fov:camera.fov,height:camera.position.y,storm,sunk,phase:shot?(shot.age<.76?'arc':shot.hit?'explosion':'splash'):'idle'});elapsed=frames=0;}
+  if(now-reportAt>=2000){
+   reportAt=now;
+   const {calls,triangles}=renderer.info.render,fps=elapsed?Math.round(frames/elapsed):0;
+   if(qualityMode==='auto'&&elapsed>1&&fps<(quality===0?40:30)&&quality<2){if(++slow>=2){quality++;slow=0;resize();}}else slow=0;
+   canvas.dataset.metrics=JSON.stringify({calls,triangles,fps,view,yaw,pitch,zoom,distance,storm,rainy,mist,quality,phase:shot?'shot':'idle'});
+   elapsed=frames=0;
+  }
  }
- requestAnimationFrame(animate);
+ game.attach({canvas,update,cellAt,preset,fire,reset});
+ function visibility(){
+  if(document.hidden){cancelAnimationFrame(frame);last=0;}else frame=requestAnimationFrame(animate);
+ }
+ addEventListener('visibilitychange',visibility);visibility();
 }
-try{main(THREE);}catch(error){document.getElementById('error').hidden=false;console.error(error);}
+const pirateGame=createPirateGame($,Battleship);
+try{main(THREE,pirateGame,Battleship);}catch(error){$('error').hidden=false;console.error(error);}
 </script></body></html>
