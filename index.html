@@ -9,8 +9,8 @@
  #error{pointer-events:none}
  @media(min-width:761px){#intro{left:auto;right:clamp(8px,2vw,24px);max-width:300px}}
  @media(max-width:760px){
-  body[data-phase=battle] #coord:not([open]){top:126px;bottom:auto;left:auto;right:8px;padding-block:0}
-  body[data-phase=battle] #coord:not([open]) summary{font-size:12px}
+  body:is([data-phase=placement],[data-phase=battle]) #coord:not([open]){top:126px;bottom:auto;left:auto;right:8px;padding-block:0}
+  body:is([data-phase=placement],[data-phase=battle]) #coord:not([open]) summary{font-size:12px}
   body[data-phase=battle] #coord[open]{bottom:124px}
   body[data-phase=battle] #minimap{bottom:125px}
  }
