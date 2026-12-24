@@ -1117,7 +1117,8 @@ function main(T, game, rules){
    const edgeX=forward.x<0?-4.44:4.44,edgeZ=forward.z<0?-4.44:4.44;
    for(const {group,axes,nameTag,guide} of tables){
     nameTag.hidden=!group.visible||phase==='intro';
-    if(!nameTag.hidden) screen(axis.set(group.position.x-1.05,.31,-edgeZ),nameTag,-22);
+    const nameOffset=phone&&phase==='battle'&&view===0?-2:-22;
+    if(!nameTag.hidden) screen(axis.set(group.position.x-1.05,.31,-edgeZ),nameTag,nameOffset);
     for(const [i,label] of axes.entries()){
      label.span.hidden=label.line.hidden=!group.visible;
      if(!group.visible){label.line.style.display='none';continue;}
