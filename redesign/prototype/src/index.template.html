@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3346">
+<title>Bắn Tàu Hải Tặc</title>
+<style>/*CSS*/</style>
+</head>
+<body data-phase="load" data-view="high" data-side="enemy" data-turn="own">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.6" fill="currentColor"/><path d="M16 3.2v3.6M16 25.2v3.6M3.2 16h3.6M25.2 16h3.6M7 7l2.5 2.5M22.5 22.5 25 25M7 25l2.5-2.5M22.5 9.5 25 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 32 32"><path d="M9 19.4a5.7 5.7 0 0 1-.4-11.3 8.2 8.2 0 0 1 15.6 1.7 4.9 4.9 0 0 1-.5 9.6z" fill="currentColor"/><path d="m10.6 23-1.7 4.2M16.8 23l-1.7 4.2M23 23l-1.7 4.2" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 32 32"><path d="M9 17.4a5.4 5.4 0 0 1-.4-10.7 7.8 7.8 0 0 1 14.9 1.6 4.6 4.6 0 0 1-.5 9.1z" fill="currentColor"/><path d="M5 22c3-1.8 5.4 1.8 8.4 0s5.4 1.8 8.4 0 3.4.6 5.2.4M8 27.2c3-1.8 5.2 1.8 8 0s5 1.4 8 .2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="i-storm" viewBox="0 0 32 32"><path d="M9 18.4a5.7 5.7 0 0 1-.4-11.3 8.2 8.2 0 0 1 15.6 1.7 4.9 4.9 0 0 1-.5 9.6z" fill="currentColor"/><path d="m18.2 15.6-6 8.2h4.2l-1.8 6 7.6-8.8h-4.4l2.4-5.4z" fill="#ffc83d" stroke="#241530" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-high" viewBox="0 0 32 32"><path d="M8.4 6h15.2L28 26H4z" fill="currentColor" opacity=".28"/><path d="M8.4 6h15.2L28 26H4zM6.9 12.7h18.2M5.5 19.3h21M13.4 6 12 26M18.6 6 20 26" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="i-boat" viewBox="0 0 32 32"><path d="M3.6 20.6h24.8c-.8 4-3 6.8-5.4 7.2H9.4c-3-.6-5-3.4-5.8-7.2z" fill="currentColor"/><path d="M15.6 3.4v16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M17.8 5.2c5.6 1.4 8.4 6 8.2 12.6h-8.2zM13.4 8.2C9.6 10 7.2 13 6.4 17.8h7z" fill="currentColor"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 32 32"><path d="M4.6 12v8h5l7 6V6l-7 6z" fill="currentColor"/><path d="M20.6 11.6a6.4 6.4 0 0 1 0 8.8M24.2 7.8a11.6 11.6 0 0 1 0 16.4" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 32 32"><path d="M4.6 12v8h5l7 6V6l-7 6z" fill="currentColor"/><path d="m21.4 12.4 7 7.2M28.4 12.4l-7 7.2" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 32 32"><path d="M25.4 17.4A9.6 9.6 0 1 1 22.8 9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="M25.6 3.6v8.2h-8.2z" fill="currentColor"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M9 4.6h14A4.4 4.4 0 0 1 27.4 9v14a4.4 4.4 0 0 1-4.4 4.4H9A4.4 4.4 0 0 1 4.600 23V9A4.400 4.400 0 0 1 9 4.600zm1.800 3.800a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600zm10.400 0a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600zM16 13.700a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600zM10.800 19a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600zm10.400 0a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600z" fill="currentColor"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 32 32"><path d="M7 9.400h18M12.400 9V5.800h7.200V9M9.400 9.600l1.200 16.600h10.800l1.200-16.600M14 14v7.600M18 14v7.600" stroke="currentColor" stroke-width="2.700" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="i-home" viewBox="0 0 32 32"><path d="M16 4.600 3.800 15.400h3.600V27h6.200v-7.200h4.800V27h6.200V15.400h3.600z" fill="currentColor"/></symbol>
+  <symbol id="i-help" viewBox="0 0 32 32"><path d="M10.200 11.200c.2-3.600 2.800-5.800 6.200-5.800 3.500 0 6 2.200 6 5.300 0 4.300-5.200 4.600-5.600 9" stroke="currentColor" stroke-width="3.800" stroke-linecap="round" fill="none"/><circle cx="16.700" cy="25.600" r="2.500" fill="currentColor"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 32 32"><path d="M5 5h9.600v9.600H5zM17.400 5H27v9.600h-9.600zM5 17.400h9.600V27H5zM17.400 17.400H27V27h-9.600z" fill="currentColor"/></symbol>
+  <symbol id="i-bomb" viewBox="0 0 32 32"><circle cx="13.600" cy="19.200" r="9.600" fill="currentColor"/><path d="m19.400 12.400 3.600-3.600" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M23.600 7.600c.6-2.600 3-3.400 5-2" stroke="#ffc83d" stroke-width="2.600" stroke-linecap="round" fill="none"/><path d="M8.400 17.400a5.800 5.800 0 0 1 4-4.200" stroke="#fff" stroke-width="2.200" stroke-linecap="round" fill="none" opacity=".75"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 32 32"><path d="M16 5.600 26 17h-6v9.400h-8V17H6z" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 32 32"><path d="m6.600 17 6.400 6.600L25.600 9" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 32 32"><path d="m8 8 16 16M24 8 8 24" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<canvas id="gl" role="img" aria-label="Vịnh Đầu Lâu nhìn từ trên cao"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<div id="words" aria-hidden="true"></div>
+
+<main id="hud">
+  <!-- 1. Intro -->
+  <section id="intro" class="screen" aria-labelledby="title">
+    <div class="brand">
+      <p class="kicker"><i class="skull"></i><span>Vịnh Đầu Lâu</span></p>
+      <h1 id="title" class="logo" aria-label="Bắn Tàu Hải Tặc"><span class="row" data-t="BẮN TÀU" aria-hidden="true"></span><span class="row" data-t="HẢI TẶC" aria-hidden="true"></span></h1>
+      <p class="lede">Giấu tàu cho kỹ, bắn cho trúng.<br>Ai còn tàu nổi, người đó thắng.</p>
+      <div class="cta"><button id="play" class="btn fire xl" type="button">Chơi ngay</button><button class="btn plain" data-act="how" type="button">Cách chơi</button></div>
+    </div>
+  </section>
+
+  <!-- 2. Placement -->
+  <section id="placement" class="screen" aria-labelledby="place-title">
+    <div class="tray paper">
+      <header><h2 id="place-title">Xếp hạm đội</h2><p id="place-help">Kéo tàu ra biển. Chạm hai lần để xoay.</p></header>
+      <div id="cards" role="group" aria-label="Sáu tàu của bạn"></div>
+      <div class="tools"><button id="rotate" class="btn wood" type="button"><svg><use href="#i-rotate"/></svg><span>Xoay</span></button><button id="random" class="btn wood" type="button"><svg><use href="#i-dice"/></svg><span>Ngẫu nhiên</span></button><button id="clear" class="btn wood" type="button"><svg><use href="#i-clear"/></svg><span>Xoá hết</span></button></div>
+      <button id="start" class="btn fire" type="button" disabled><span>Ra khơi</span><b id="count">0/6</b></button>
+    </div>
+  </section>
+
+  <!-- 3. Battle -->
+  <section id="battle" class="screen" aria-label="Trận đấu">
+    <button id="roster-own" class="roster own" type="button" aria-label="Hạm đội ta"><span class="tag"><b>Hạm đội ta</b><i id="left-own">6/6</i></span><span class="ships"></span></button>
+    <button id="roster-enemy" class="roster enemy" type="button" aria-label="Hạm đội địch"><span class="tag"><b>Hạm đội địch</b><i id="left-enemy">6/6</i></span><span class="ships"></span></button>
+    <div id="console" class="wood-panel"><div class="dial" aria-hidden="true"><small>Mục tiêu</small><b id="target">?</b></div><button id="fire" class="btn fire" type="button" disabled><svg><use href="#i-bomb"/></svg><span id="fire-label">Chọn ô</span></button></div>
+    <ol id="log" class="paper" aria-label="Nhật ký"></ol>
+    <figure id="chart" class="paper"><figcaption>Hạm đội ta</figcaption><div id="mini" aria-hidden="true"></div></figure>
+    <div id="nudge" role="group" aria-label="Dời ô ngắm"><button data-move="up" aria-label="Lên" type="button"><svg><use href="#i-arrow"/></svg></button><button data-move="left" aria-label="Sang trái" type="button"><svg><use href="#i-arrow"/></svg></button><button data-move="down" aria-label="Xuống" type="button"><svg><use href="#i-arrow"/></svg></button><button data-move="right" aria-label="Sang phải" type="button"><svg><use href="#i-arrow"/></svg></button></div>
+  </section>
+
+  <!-- Shared: turn ribbon, view, weather, sound, menu -->
+  <div id="ribbon" role="status"><svg viewBox="0 0 340 64" preserveAspectRatio="none" aria-hidden="true"><path class="tail" d="M4 16h54v44H4l13-22zM336 16h-54v44h54l-13-22z"/><path class="fold" d="M36 50h22v10zM304 50h-22v10z"/><path class="band" d="M36 5q134-6 268 0v45q-134-6-268 0z"/><path class="shine" d="M42 11q128-6 256 0"/></svg><span id="turn">Lượt của bạn</span></div>
+  <nav id="utils" aria-label="Tuỳ chọn">
+    <div class="seg" id="views" role="group" aria-label="Góc nhìn"><button data-view="high" type="button"><svg><use href="#i-high"/></svg><span class="long">Góc cao</span><span class="short">Cao</span></button><button data-view="boat" type="button"><svg><use href="#i-boat"/></svg><span class="long">Góc thuyền</span><span class="short">Thuyền</span></button></div>
+    <button id="view-toggle" class="port" type="button" aria-label="Đổi góc nhìn"><svg><use href="#i-boat"/></svg></button>
+    <button id="sky-toggle" class="port" type="button" aria-label="Đổi thời tiết" aria-expanded="false" aria-controls="skies"><svg><use href="#i-sun"/></svg></button>
+    <div class="seg" id="skies" role="group" aria-label="Thời tiết"><button data-sky="sun" type="button" aria-label="Nắng" title="Nắng"><svg><use href="#i-sun"/></svg><span>Nắng</span></button><button data-sky="rain" type="button" aria-label="Mưa" title="Mưa"><svg><use href="#i-rain"/></svg><span>Mưa</span></button><button data-sky="fog" type="button" aria-label="Sương" title="Sương"><svg><use href="#i-fog"/></svg><span>Sương</span></button><button data-sky="storm" type="button" aria-label="Bão đêm" title="Bão đêm"><svg><use href="#i-storm"/></svg><span>Bão</span></button></div>
+    <button id="mute" class="port" type="button" aria-label="Tắt tiếng" aria-pressed="false"><svg><use href="#i-sound"/></svg></button>
+    <button id="menu" class="port" type="button" aria-label="Mở bảng chọn"><svg><use href="#i-menu"/></svg></button>
+  </nav>
+  <button id="compass" class="port" type="button" aria-label="Về góc nhìn chuẩn" hidden><svg viewBox="0 0 32 32"><g id="needle"><path d="M16 4.500 20.200 16h-8.400z" fill="#f2452f"/><path d="M16 27.500 11.800 16h8.400z" fill="currentColor"/></g></svg></button>
+  <p id="toast" role="status"></p>
+
+  <!-- 4. Result -->
+  <section id="result" class="screen" aria-labelledby="verdict">
+    <div class="verdict"><h2 id="verdict" class="logo"></h2></div>
+    <div class="report paper"><h3 id="report-title">Nhật ký thuyền trưởng</h3><dl id="stats"></dl><div class="cta"><button id="again" class="btn fire" type="button">Chơi lại</button><button id="review" class="btn wood" type="button">Xem bàn địch</button><button class="btn plain" data-act="home" type="button">Màn hình đầu</button></div></div>
+    <button id="back" class="btn fire" type="button">Về kết quả</button>
+  </section>
+</main>
+
+<!-- Dialogs -->
+<dialog id="how" class="paper sheet" aria-labelledby="how-title"><button class="x" data-act="close" aria-label="Đóng" type="button"><svg><use href="#i-close"/></svg></button><h2 id="how-title">Cách chơi</h2>
+  <ol class="steps"><li><b>Giấu tàu.</b> Xếp sáu tàu lên vùng biển 8×8 của bạn. Tàu được nằm sát nhau nhưng không chồng lên nhau.</li><li><b>Ngắm.</b> Chạm một ô trên biển địch. Kéo để xoay cảnh, cuộn hoặc chụm để thu phóng.</li><li><b>Bắn.</b> Mỗi lượt một phát, trúng cũng đổi lượt. Đánh chìm cả sáu tàu địch là thắng.</li></ol>
+  <ul class="legend"><li><i class="mk miss"></i><b>Trượt</b><span>Phao trắng</span></li><li><i class="mk hit"></i><b>Trúng</b><span>Ván cháy</span></li><li><i class="mk sunk"></i><b>Chìm</b><span>Xác tàu, viền đỏ</span></li></ul>
+  <p class="keys"><kbd>← ↑ ↓ →</kbd> dời ô ngắm <kbd>Enter</kbd> bắn <kbd>V</kbd> đổi góc <kbd>R</kbd> xoay tàu <kbd>M</kbd> tắt tiếng</p></dialog>
+<dialog id="sheet" class="paper sheet small" aria-labelledby="sheet-title"><button class="x" data-act="close" aria-label="Đóng" type="button"><svg><use href="#i-close"/></svg></button><h2 id="sheet-title">Tạm nghỉ</h2>
+  <div class="stack"><button class="btn wood" data-act="how" type="button"><svg><use href="#i-help"/></svg><span>Cách chơi</span></button><button id="open-grid" class="btn wood" data-act="grid" type="button"><svg><use href="#i-grid"/></svg><span>Bảng toạ độ</span></button><button class="btn wood" data-act="home" type="button"><svg><use href="#i-home"/></svg><span>Màn hình đầu</span></button></div></dialog>
+<dialog id="grid" class="paper sheet" aria-labelledby="grid-title"><button class="x" data-act="close" aria-label="Đóng" type="button"><svg><use href="#i-close"/></svg></button><h2 id="grid-title">Biển địch</h2><div id="cells" role="group"></div><p class="keys">○ trượt · ✹ trúng · ☠ chìm. Chọn ô rồi bấm Bắn.</p></dialog>
+
+<div id="upright"><svg viewBox="0 0 32 32"><use href="#i-rotate"/></svg><p>Xoay dọc điện thoại, hoặc kéo cao cửa sổ, để ra khơi</p></div>
+<div id="wipe" aria-hidden="true"><svg viewBox="0 0 1440 1200" preserveAspectRatio="none"><path class="w1" d="M0 90C120 20 240 20 360 80s240 70 360 10 240-70 360-10 240 60 360 0v1030H0z"/><path class="w2" d="M0 130c90-60 210-60 330-6s240 62 370 2 250-58 370 0 250 56 370-2v1076H0z"/><path class="w3" d="M0 176c110-50 230-52 350 0s250 54 370 2 240-52 360 0 250 52 360 0v1022H0z"/></svg></div>
+<div id="loader"><p class="logo small" data-t="ĐANG CĂNG BUỒM" aria-hidden="true"></p><div class="bar" role="progressbar" aria-label="Đang tải" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="fail" hidden></p></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script>/*THREE*/</script>
+<script>/*RULES*/</script>
+<script>/*AUDIO*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
