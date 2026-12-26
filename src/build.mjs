@@ -1,4 +1,4 @@
-// Inlines every source into ../index.html (single offline file). Run: node build.mjs
+// Inlines the main game into the repository's index.html. Run: node src/build.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

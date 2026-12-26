@@ -1,9 +1,9 @@
 # Bắn Tàu Hải Tặc: đặc tả thiết kế lại (bản 2, 24/12/2026)
 
-Trạng thái: **đề xuất, chờ duyệt**. Thay phần hình ảnh và bố cục của `v2/dac-ta-thiet-ke.md`. Luật chơi giữ nguyên.
+Trạng thái: **bản thiết kế lại là bản chính**. Luật chơi giữ nguyên; bản cổ điển vẫn chơi được ở `classic/index.html`.
 
-- Bản chạy: `prototype/index.html` (một tệp, ngoại tuyến, mở thẳng bằng trình duyệt). Chơi được trọn ván với `rules.cjs` nguyên văn.
-- Mã nguồn dễ đọc: `prototype/src/`, dựng lại bằng `node prototype/src/build.mjs`.
+- Bản chạy chính: `index.html` (một tệp, ngoại tuyến, mở thẳng bằng trình duyệt).
+- Mã nguồn bản chính: `src/`, dựng lại bằng `node src/build.mjs`.
 - Mở thẳng một màn hình: thêm vào URL `#placement`, `#battle`, `#win`, `#loss`, ghép với `&view=boat`, `&sky=rain|fog|storm`, `&side=own`, `&turns=N`, `&seed=N`. Ví dụ `index.html#battle&view=boat&sky=storm`.
 
 Khi văn bản này và bản chạy khác nhau, lấy số liệu ở mã nguồn.
@@ -203,7 +203,7 @@ Giữ bộ tổng hợp Web Audio hiện có (`createPirateEffects`). Thêm ba m
 
 - Bàn phím: mũi tên dời ô (bỏ qua ô đã bắn), Enter/Space bắn, V đổi góc, R xoay tàu, M tắt tiếng, Esc đóng hộp thoại.
 - `aria-live` đọc từng phát bắn, thời tiết, tiến độ xếp tàu. Mọi nút biểu tượng có nhãn.
-- **Bảng toạ độ** (☰) là bản 8×8 bằng nút thật. Chọn một ô thì bảng đóng và tiêu điểm nhảy tới nút Bắn. Bản chạy mới có phần trận đấu; khi ghép phải giữ cả phần xếp tàu, xem bàn ta, xem lại, và chơi được khi không có WebGL như bản hiện tại.
+- **Bảng toạ độ** (☰) là bản 8×8 bằng nút thật. Chọn một ô thì bảng đóng và tiêu điểm nhảy tới nút Bắn. Xếp tàu, xem bàn ta, xem lại và chơi khi không có WebGL là các yêu cầu thiết kế; việc đổi vị trí tệp không bổ sung hành vi.
 
 ## 11. Hiệu năng
 
@@ -221,28 +221,9 @@ Giữ bộ tổng hợp Web Audio hiện có (`createPirateEffects`). Thêm ba m
 - **Tốc độ khung hình: NOT_TESTED** (máy dựng chỉ có bộ vẽ bằng CPU).
 - Chương trình đổ bóng nào không liên kết được thì hiện thông báo thay vì màn hình đen.
 
-## 12. Ghép vào repo
+## 12. Mã nguồn trong repo
 
-1. Chép `prototype/src/` (trừ `rules.cjs`, `three.min.js`, `app.js`) và phần nhúng phông vào quy trình `build.cjs`.
-2. Thay lớp cảnh của `index.html` bằng `Stage`. Trò chơi chỉ gọi: `set`, `setFleet`, `setGhost`, `setBoards`, `aim`, `hover`, `shoot`, `setWeather`, `pick`, `resetOrbit`.
-3. Giữ bộ điều khiển trong `game.js` làm nguồn đúng về luồng chơi; lấy cách nối HUD từ `app.js`. Truyền kết quả qua `shoot(..., commit)` để bảng chỉ đổi lúc đạn chạm.
-4. Bỏ HUD, lưới dây, đảo, nước và phông tiêu đề cũ. Không giữ song song hai bộ.
-
-`Stage` **không cắm thẳng** vào `game.js` hiện tại được. Các chỗ phải đổi:
-
-| Chỗ nối | `game.js` / `index.html` hiện tại | `Stage` mới |
-|---|---|---|
-| Góc nhìn | số: 0 cao, 1 thuyền | chuỗi: `'high'`, `'boat'` |
-| Tàu đang kéo | `{id, x, y, vertical, valid}` | `{ship: {id, x, y, vertical}, ok}` |
-| Cập nhật cảnh | một lệnh `update(state)`, `preset`, `reset` | `set`, `setBoards`, `setFleet`, `setGhost`, `aim`, `resetOrbit` |
-| Chọn ô | `cellAt(x, y, snap)`, `snap` tính bằng px | `pick(x, y, slack)`, `slack` tính bằng ô |
-| Bắn | `fire(bàn bị bắn, event, xong)` | `shoot(bên bắn, ô, trạng thái, commit)`, trả về Promise. **Truyền cùng một bên là bắn ngược** |
-| Công bố kết quả | hẹn giờ cố định 610 ms (giảm chuyển động: 75) | trong `commit()`, thời điểm tuỳ quãng đạn bay |
-| Sang lượt | hẹn giờ 750 ms, phát cuối chờ cảnh | khi Promise của `shoot` xong |
-| Âm thanh | `createPirateEffects` nằm trong `game.js` | cùng tên, thêm 3 tiếng, trong `audio.js`; chỉ giữ một bản |
-| Dựng tệp | `build.cjs` thay khối `bundle:start … bundle:end` | `build.mjs` thay các dấu `/*CSS*/ … /*APP*/`; chọn một |
-
-Bỏ hẳn hai hẹn giờ cũ, nếu giữ cả hai thì kết quả lộ sớm hoặc địch bắn hai lần. Mẫu HUD mới không có 19 `id` mà `game.js` đang gọi (`fleet`, `status`, `replay`, `quality`, `minimap`, `tabs`…). Ba phép kiểm trong `game.test.cjs` phải chuyển sang, không được bỏ: đổi cỡ cửa sổ khi đang xem bàn ta, mất con trỏ khi đang kéo tàu, và kết quả chờ cảnh diễn xong rồi chơi lại với bàn trống. Không đưa `window.game` và các lối tắt `#…` vào bản phát hành.
+Bản chính dùng `src/app.js` để điều khiển luồng chơi và `Stage` để dựng cảnh. `Stage.shoot(..., commit)` công bố kết quả khi đạn chạm; luồng chơi đợi hiệu ứng kết thúc trước khi sang lượt. `src/build.mjs` nhúng nguồn vào tệp HTML độc lập. Bản cổ điển giữ bộ điều khiển, nguồn và quy trình dựng riêng trong `classic/`.
 
 | Tệp | Vai trò |
 |---|---|

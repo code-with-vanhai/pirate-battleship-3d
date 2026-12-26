@@ -1,9 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { AREA, FLEET, UNKNOWN, MISS, HIT, SUNK, cells, canPlace, randomFleet, chooseShot, Match } = require('./rules.cjs');
+const editions = { classic: require('./rules.cjs'), main: require('../src/rules.cjs') };
+function check(name, run) {
+  for (const [edition, rules] of Object.entries(editions)) {
+    test(`${edition}: ${name}`, () => run(rules));
+  }
+}
 const rng = seed => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
 
-test('placement rejects overlap, wrapping and off-board pieces but permits adjacency and moving a ship', () => {
+check('placement rejects overlap, wrapping and off-board pieces but permits adjacency and moving a ship', ({ cells, canPlace, Match }) => {
   const a = { id: 0, x: 0, y: 0, vertical: false }, b = { ...a, id: 1 };
   assert.equal(canPlace([a], { ...b, x: 1 }), false);
   assert.equal(canPlace([a], { ...b, x: 2 }), true);
@@ -15,7 +20,7 @@ test('placement rejects overlap, wrapping and off-board pieces but permits adjac
   assert.throws(() => new Match([a]), /Invalid fleet/);
 });
 
-test('random fleets fill 16 distinct in-bounds cells for every seed', () => {
+check('random fleets fill 16 distinct in-bounds cells for every seed', ({ AREA, FLEET, cells, randomFleet }) => {
   for (const random of [() => 0, () => .99999, ...Array.from({ length: 40 }, (_, i) => rng(i))]) {
     const fleet = randomFleet(random), positions = fleet.flatMap(cells);
     assert.deepEqual(fleet.map(ship => cells(ship).length), FLEET);
@@ -24,7 +29,7 @@ test('random fleets fill 16 distinct in-bounds cells for every seed', () => {
   }
 });
 
-test('AI extends aligned hits, cannot wrap rows, ignores sunk targets and never repeats', () => {
+check('AI extends aligned hits, cannot wrap rows, ignores sunk targets and never repeats', ({ AREA, UNKNOWN, MISS, HIT, SUNK, chooseShot }) => {
   const shots = new Uint8Array(AREA);
   shots.fill(MISS);
   shots[8] = HIT;
@@ -44,7 +49,7 @@ test('AI extends aligned hits, cannot wrap rows, ignores sunk targets and never 
   assert.equal(chooseShot(shots, () => 0), undefined);
 });
 
-test('one shot per side, no bonus, hidden fleet revealed on sinks only; player can finish a match', () => {
+check('one shot per side, no bonus, hidden fleet revealed on sinks only; player can finish a match', ({ AREA, FLEET, MISS, HIT, SUNK, cells, randomFleet, Match }) => {
   const enemy = randomFleet(rng(32)), match = new Match(randomFleet(rng(11)), rng(32));
   assert.equal(match.computerShot(), null);
   assert.deepEqual(match.view('enemy', true).ships, []);
@@ -81,7 +86,7 @@ test('one shot per side, no bonus, hidden fleet revealed on sinks only; player c
   assert.equal(match.playerShot(miss), null);
 });
 
-test('computer wins against a player who misses; enemy review is opt-in after the result', () => {
+check('computer wins against a player who misses; enemy review is opt-in after the result', ({ AREA, FLEET, MISS, cells, randomFleet, Match }) => {
   const enemyCells = new Set(randomFleet(rng(12)).flatMap(cells));
   const match = new Match(randomFleet(rng(2)), rng(12));
   for (let c = 0; c < AREA && match.turn; c++) if (!enemyCells.has(c)) {
